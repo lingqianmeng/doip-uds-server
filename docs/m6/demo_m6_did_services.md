@@ -69,7 +69,7 @@ response then arrives in a separate reverse-addressed Diagnostic Message
 Writes update process memory only. Restarting the server restores the initial
 configured DID value. The seed/key exchange is a deterministic simulator
 demonstration, not a production security mechanism; see the
-[M8 SecurityAccess guide](m8_security_access.md).
+[M8 SecurityAccess guide](../m8/m8_security_access.md).
 
 Open the capture with:
 

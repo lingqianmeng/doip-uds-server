@@ -84,14 +84,15 @@ For example, the decoder accepts version `0x03` when its inverse byte is
 correct. It validates the version/inverse relationship, not which versions the
 server supports.
 
-The payload length will be important when transport is added. In particular,
-TCP is a byte stream: one socket read is not guaranteed to contain exactly one
-complete DoIP message. The receiver will need to use the header's declared
-length to assemble and parse complete messages.
+The payload length matters for transport. TCP is a byte stream: one socket
+read is not guaranteed to contain exactly one complete DoIP message. Since
+M4.2, the TCP receiver uses the header's declared length to assemble and parse
+complete messages; see the
+[M4.2 TCP message framing guide](../m4/m4_2_tcp_message_framing.md).
 
 ## How this fits the roadmap
 
-The codec provides the first step for interpreting a DoIP message. Later work
-can use the decoded payload type to select message handling and the length to
-read the corresponding payload. M3 adds UDP vehicle identification; M4 adds
-TCP transport and diagnostic-message handling.
+The codec provides the first step for interpreting a DoIP message. Later
+milestones use the decoded payload type to select message handling and the
+length to read the corresponding payload. M3 added UDP vehicle identification;
+M4 added TCP transport and diagnostic-message handling.

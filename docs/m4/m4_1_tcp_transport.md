@@ -31,8 +31,9 @@ tester address per connection, and M4.4 gates diagnostic messages on that
 activation state.
 
 The executable keeps UDP discovery processing on its main thread and accepts
-TCP clients on a separate thread. Ctrl+C stops the UDP loop and TCP accept
-loop, joins the worker, and releases active TCP connections.
+TCP clients on a separate thread. Ctrl+C (`SIGINT`) or `SIGTERM` stops the UDP
+loop and TCP accept loop, joins the worker, and releases active TCP
+connections.
 
 To observe both UDP discovery and the TCP handshake without changing the
 original UDP-only walkthrough, use the separate

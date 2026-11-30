@@ -37,11 +37,11 @@ item with one M5 guide and one dedicated demo.
 | TesterPresent (`0x3E`) | Exactly two bytes; subfunction `0x00`, with optional suppress-positive-response bit (`0x80`) | Respond with `0x7E 0x00`, or suppress that positive UDS response. No P3/session timeout is introduced in M5. |
 | ECUReset (`0x11`) | Exactly two bytes; hard reset (`0x01`), with optional suppress-positive-response bit (`0x80`) | Simulate and log the reset request, do not restart the process, and return the session state to default. Respond with `0x51 0x01` unless suppressed. |
 
-TesterPresent and ECUReset are supported in the default and extended sessions.
-Programming session `0x02` is enabled for the poster-listed Bootloader
-SecurityAccess pair (`0x11`/`0x12`) only; programming routines are not
-implemented. FOTA session `0x05` and reset types other than hard reset are not
-supported.
+TesterPresent and ECUReset are not session-restricted; they are accepted in
+the default, programming, and extended sessions. M8 added programming session
+`0x02` for the poster-listed Bootloader SecurityAccess pair (`0x11`/`0x12`);
+programming routines are not implemented. FOTA session `0x05` and reset types
+other than hard reset are not supported.
 
 ## Negative responses
 
@@ -79,5 +79,8 @@ ctest --preset debug --output-on-failure -R "UdsDispatcher|DiagnosticFlowTcp"
 ```
 
 Out of scope for M5 were DID services (`0x22`/`0x2E`), SecurityAccess
-(`0x27`), real hardware or process reset, and inactivity timers. M6 adds the
-initial DID services; see the [M6 DID services guide](m6_did_services.md).
+(`0x27`), real hardware or process reset, and inactivity timers. Later
+milestones added the DID, DTC, and SecurityAccess services; see the
+[M6 DID services guide](../m6/m6_did_services.md), the
+[M7 DTC services guide](../m7/m7_dtc_services.md), and the
+[M8 SecurityAccess guide](../m8/m8_security_access.md).

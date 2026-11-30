@@ -30,8 +30,8 @@ Diagnostic payloads shorter than five bytes are malformed; only that TCP
 connection is closed.
 
 M5 added the dispatcher handoff: the server sends the DoIP ACK first, then
-passes accepted user data to the UDS dispatcher. M6 adds the `0x22`/`0x2E`
-DID service behavior; any resulting UDS response is a separate
+passes accepted user data to the UDS dispatcher. M6–M8 added the DID, DTC,
+and SecurityAccess services; any resulting UDS response is a separate
 reverse-addressed Diagnostic Message.
 
 ## Tests and demo

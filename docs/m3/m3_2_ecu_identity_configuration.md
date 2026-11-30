@@ -22,9 +22,9 @@ address, and fixed-size EID and GID byte arrays.
 M3.2 originally ignored additional fields such as `dids` and `dtcs` because
 they belonged to later diagnostic-service milestones. M6 now loads the `dids`
 array to initialize the simulated DataIdentifier services; see the
-[M6 DID services guide](m6_did_services.md) for its entry schema. M7 loads
+[M6 DID services guide](../m6/m6_did_services.md) for its entry schema. M7 loads
 the `dtcs` array as symbolic simulator DTCs; see the
-[M7 DTC services guide](m7_dtc_services.md) for supported names, placeholder
+[M7 DTC services guide](../m7/m7_dtc_services.md) for supported names, placeholder
 values, and status-byte format.
 
 - **VIN:** exactly 17 uppercase VIN characters (`0-9`, `A-H`, `J-N`, `P`,
@@ -50,9 +50,15 @@ const auto identity = doip_uds::load_ecu_identity("config/ecu_config.json");
 
 The loader throws `std::runtime_error` when the file cannot be opened, JSON is
 malformed, required fields are missing or have the wrong type, or values fail
-validation. The server executable loads `config/ecu_config.json` by default;
-an alternate path can be supplied as its single command-line argument. A
-failure is reported to standard error and causes a nonzero exit status.
+validation. The server executable loads `config/ecu_config.json`, relative to
+its working directory, by default. An alternate path can be supplied either as
+a positional argument or with `--config PATH`, but only once:
+
+```text
+doip_server [config-path | --config PATH] [--bind-address ADDRESS] [--tcp-port PORT] [--udp-port PORT]
+```
+
+A failure is reported to standard error and causes a nonzero exit status.
 
 The parser uses `nlohmann/json`; CMake first searches for an installed package
 and otherwise fetches the pinned 3.11.3 release, which requires network access

@@ -71,7 +71,8 @@ Stop `dumpcap` with **Ctrl+C** after the demo completes. Stop the server with
 
 ## Inspect the saved capture
 
-The capture file is written to the current directory. Open it in Wireshark:
+The capture file is written to `captures\doip_udp.pcapng` under the
+repository root. Open it in Wireshark:
 
 ```powershell
 wireshark .\captures\doip_udp.pcapng

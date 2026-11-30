@@ -18,7 +18,8 @@ simulator's deterministic SecurityAccess is not production security.
 ## Existing behavior and implementation gap
 
 The current CMake build produces `doip_server` and runs C++ unit and
-integration tests and the Python tester integration through CTest. CMake does
+integration tests, the Python tester integration test, and, on Unix-like
+systems, a `SIGTERM` shutdown test through CTest. CMake does
 not yet define an installation or Debian package. The existing CI runs debug
 and release builds on Ubuntu and a Docker image smoke test. It does not yet
 build the Debian package.
@@ -115,7 +116,7 @@ that `systemd` stop uses the same graceful shutdown behavior.
   network limitations. Hardware-dependent checks remain outstanding until
   actually run on the target.
 
-## M10.2 verification checklist
+## M10 verification checklist
 
 Record the operating system, architecture, network mode, commands, and outcome
 for each applicable check. The package and image must be built from the same

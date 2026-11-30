@@ -105,8 +105,9 @@ layer.
 
 The sample ECU logical address is `0x1001`, in the vehicle-manufacturer-
 specific range from Table 39. It was previously `0x0E80`, an address in the
-external test-equipment range. M3.2 still needs to validate configured identity
-fields, including the Table 40 invalidity values.
+external test-equipment range. M3.2 validates the configured identity fields,
+including the Table 40 invalidity values; see the
+[M3.2 ECU identity configuration guide](m3_2_ecu_identity_configuration.md).
 
 Tests assert the VIN/EID request type values directly from Table 12 instead of
 only comparing the encoder result with the same constants it uses. The
@@ -141,13 +142,17 @@ be `kDoipDefaultProtocolVersionForVehicleIdentificationRequest` (`0xFF`) with
 inverse `0x00` as defined by Table 11. This request-specific default does not
 change the normal M2 header-codec default of `0x02`.
 
-The later M3 steps build on this codec:
+The later M3 steps built on this codec:
 
-- **M3.2:** load and validate the ECU identity from configuration.
-- **M3.3:** add the UDP listener and datagram transport.
+- **M3.2:** load and validate the ECU identity from configuration; see
+  [m3_2_ecu_identity_configuration](m3_2_ecu_identity_configuration.md).
+- **M3.3:** add the UDP listener and datagram transport; see
+  [m3_3_udp_transport](m3_3_udp_transport.md).
 - **M3.4:** connect incoming requests to ECU identity matching and response
-  generation.
-- **M3.5:** verify the complete exchange over localhost and document usage.
+  generation; see
+  [m3_4_vehicle_identification_handler](m3_4_vehicle_identification_handler.md).
+- **M3.5:** verify the complete exchange over localhost and document usage; see
+  [demo_m3_5_udp_discovery](demo_m3_5_udp_discovery.md).
 
 Before claiming conformance to a later edition, cross-check its requirements
 and update the constants, tests, and documentation as needed.
