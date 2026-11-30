@@ -206,7 +206,7 @@ Implement protocol logic in the core library, keeping the executable entry point
   - [x] **M9.2 — Build the tester and integration test:** add the Python smoke-test CLI, configurable loopback/ephemeral server ports, and a CTest integration test. See the [M9 Python tester demo](docs/m9/demo_m9_python_tester.md).
 - [ ] M10 native and Docker deployment, CodeQL, Trivy. See the [M10 container and security plan](docs/m10/m10_container_security_plan.md).
   - [x] **M10.1 — Define the deployment boundary:** describe native `.deb`/`systemd` and Docker deployment, networking, security scanning, and verification. See the [M10.1 deployment boundary](docs/m10/m10_1_deployment_boundary.md).
-  - [ ] **M10.2 — Native Debian deployment:** package the server as a `.deb` with a `systemd` service, reuse the graceful `SIGTERM` shutdown added in M10.3 for `systemd` stop, and verify package/service lifecycle on Linux.
+  - [ ] **M10.2 — Native Debian deployment:** package the server as a `.deb` with a `systemd` service, reuse the graceful `SIGTERM` shutdown added in M10.3 for `systemd` stop, and verify package/service lifecycle on the [M5Stack CoreMP135](https://docs.m5stack.com/en/core/CoreMP135).
   - [x] **M10.3 — Docker deployment:** build a non-root runtime image, test TCP/UDP behavior and SIGTERM shutdown, and document host/bridge networking. See the [M10.3 Docker demo](docs/m10/demo_m10_3_docker.md).
   - [ ] **M10.4 — Security scanning and documentation:** add CodeQL and Trivy workflows, deployment guides/demos, and final README/roadmap links.
 

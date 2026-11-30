@@ -33,6 +33,15 @@ package, container, networking, and verification scope.
 
 ## M10.2 - Native Debian deployment
 
+- Use the M5Stack CoreMP135 with STM32MP135DAE7 as the M10.2 hardware
+  validation target. M5Stack documents it as a Linux device with a single-core
+  Cortex-A7; its installed Linux distribution and Debian package architecture
+  have not yet been verified. See the
+  [CoreMP135 hardware documentation](https://docs.m5stack.com/en/core/CoreMP135).
+- Before choosing the package architecture or service setup, inspect the
+  board's OS release, `dpkg` architecture, and `systemd` availability. Confirm
+  the image supports Debian packages and the required service lifecycle; do
+  not infer `arm64` from the board's ARM branding.
 - Reuse the graceful `SIGTERM` handling introduced in M10.3 for `systemd`
   stop and test orderly service shutdown.
 - Add CMake install/package rules for a target-architecture `.deb` containing
@@ -42,12 +51,13 @@ package, container, networking, and verification scope.
 - Add focused Linux CI coverage for package creation, installation, service
   lifecycle where `systemd` is available, config preservation on upgrade,
   removal/purge behavior, and the existing Python TCP diagnostic tester.
-- Verify on the selected Linux hardware: install, start, logs, stop, upgrade,
-  removal, and UDP discovery. Record architecture and results.
+- Verify on the CoreMP135: install, start, logs, stop, upgrade, removal, and
+  UDP discovery. Record the OS image, Debian architecture, and results.
 
-**Done when:** the package can be built and tested on the target architecture,
-service lifecycle and config handling meet the boundary, TCP diagnostics pass,
-and systemd shutdown is clean.
+**Done when:** the board's Linux image is confirmed to support the required
+Debian package and `systemd` behavior; the package can be built and tested for
+its reported architecture; service lifecycle and config handling meet the
+boundary; TCP diagnostics pass; and systemd shutdown is clean.
 
 ## M10.3 - Docker deployment
 
