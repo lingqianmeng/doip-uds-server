@@ -31,6 +31,7 @@ jobs:
           scanners: vuln,misconfig,secret
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          limit-severities-for-sarif: true
           format: sarif
           output: trivy-filesystem.sarif
           exit-code: "1"
@@ -68,6 +69,7 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          limit-severities-for-sarif: true
           format: sarif
           output: trivy-image.sarif
           exit-code: "1"

@@ -23,6 +23,7 @@ RUN ctest --test-dir /build --output-on-failure
 FROM debian:bookworm-slim AS runtime
 
 RUN apt-get update \
+    && apt-get upgrade --no-install-recommends -y \
     && apt-get install --no-install-recommends -y libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 
