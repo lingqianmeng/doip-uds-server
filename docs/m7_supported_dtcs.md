@@ -1,7 +1,8 @@
 # m7_supported_dtcs
 
 This catalog lists the symbolic DTCs currently accepted by the simulator's
-`dtcs` configuration. They are anonymized examples from the deployment note,
+`dtcs` configuration. They are anonymized examples from a deployment note that
+is not part of this repository,
 not detected ECU faults or production diagnostic identifiers.
 
 > [!WARNING]

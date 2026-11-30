@@ -15,7 +15,7 @@ later diagnostic-service milestone. M5/M6 established the transport-independent
 dispatcher and shared process-local service data, while diagnostic-session
 state remains per TCP connection.
 
-## Proposed boundary
+## Boundary
 
 The M7 boundary and implementation are:
 
@@ -36,8 +36,9 @@ The M7 boundary and implementation are:
 - Support `0x14` only for DTC group `0xFFFFFF` (all groups). A successful clear
   removes the configured DTCs from the runtime active set; a server restart
   re-seeds the initial configured set.
-- Allow reads in default and extended sessions. Require extended session for
-  clear. SecurityAccess (`0x27`) remains outside M7.
+- Allow reads in every session (default, extended, and the programming
+  session added in M8). Require extended session for clear; clearing does not
+  require SecurityAccess (`0x27`).
 - Use NRC `0x13` for malformed request lengths, `0x12` for unsupported `0x19`
   subfunctions, `0x31` for an unsupported DTC group, and `0x7E` when clearing
   is requested outside the extended session.

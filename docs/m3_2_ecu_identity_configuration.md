@@ -50,9 +50,15 @@ const auto identity = doip_uds::load_ecu_identity("config/ecu_config.json");
 
 The loader throws `std::runtime_error` when the file cannot be opened, JSON is
 malformed, required fields are missing or have the wrong type, or values fail
-validation. The server executable loads `config/ecu_config.json` by default;
-an alternate path can be supplied as its single command-line argument. A
-failure is reported to standard error and causes a nonzero exit status.
+validation. The server executable loads `config/ecu_config.json`, relative to
+its working directory, by default. An alternate path can be supplied either as
+a positional argument or with `--config PATH`, but only once:
+
+```text
+doip_server [config-path | --config PATH] [--bind-address ADDRESS] [--tcp-port PORT] [--udp-port PORT]
+```
+
+A failure is reported to standard error and causes a nonzero exit status.
 
 The parser uses `nlohmann/json`; CMake first searches for an installed package
 and otherwise fetches the pinned 3.11.3 release, which requires network access

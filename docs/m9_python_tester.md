@@ -54,6 +54,6 @@ and UDP ports, runs the Python demo, and exercises the Bootloader
 SecurityAccess pair. The server supports `--bind-address`, `--tcp-port`, and
 `--udp-port` options for this isolated test setup; port `0` requests an
 available port. The existing positional configuration-path argument remains
-supported.
+supported; since M10.3, `--config PATH` is an equivalent named form.
 
 See the [M9 tester demo](demo_m9_python_tester.md) for the complete walkthrough.

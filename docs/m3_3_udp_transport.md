@@ -68,7 +68,8 @@ only then destroy the listener. Destruction closes the socket and releases
 Winsock resources on Windows.
 
 The server uses the bounded `receive_for()` call with a 100 ms timeout. This
-lets its main loop periodically check whether Ctrl+C requested shutdown. The
+lets its main loop periodically check whether Ctrl+C (`SIGINT`) or `SIGTERM`
+requested shutdown. The
 socket enables IPv4 broadcast transmission so the same bound listener can send
 the startup VAMs as well as unicast replies.
 

@@ -11,11 +11,12 @@ The TCP integration test keeps one connection open for both Routing Activation
 Request (`0x0005`) and Diagnostic Message (`0x8001`). It verifies that the
 successful activation state is then used to accept the diagnostic message,
 that the ACK (`0x8002`) has the expected addresses and code, and that the UDS
-bytes remain unchanged. It verifies the M5 TesterPresent response and M6
-multi-DID read/write responses as separate Diagnostic Messages after their
-DoIP ACKs. The test composes the core handlers over a real loopback TCP
-connection; the separate live-server demo exercises the executable's dispatch
-path.
+bytes remain unchanged. It verifies the M5 TesterPresent response, M6
+multi-DID read/write responses, the M8 SecurityAccess exchange that unlocks
+the write, and M7 DTC count and clear responses as separate Diagnostic
+Messages after their DoIP ACKs. The test composes the core handlers over a
+real loopback TCP connection; the separate live-server demo exercises the
+executable's dispatch path.
 
 Run the focused integration test from the repository root:
 

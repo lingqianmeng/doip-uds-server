@@ -77,7 +77,7 @@ show both transports. The trace should include the following:
 | UDS response | TCP / `0x8001` | Source `0x1001`, target `0x0E00`, bytes `62 F1 90` followed by the configured VIN |
 | TCP disconnection | TCP | Graceful connection teardown after the UDS response (FIN/ACK packets) |
 
-The DoIP ACK confirms transport acceptance. M6 adds the `0x22` service; the
+The DoIP ACK confirms transport acceptance. M6 added the `0x22` service; the
 dispatcher returns the configured VIN for DID `0xF190`.
 
 Open the M4.5 capture:

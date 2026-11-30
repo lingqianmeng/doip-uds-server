@@ -4,7 +4,7 @@
 
 A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), with Raspberry Pi as a target platform.
 
-> **Current status:** M3.5 UDP discovery, M4.1–M4.5 TCP transport and diagnostic flow, M5.1–M5.2 UDS SessionControl, TesterPresent, and simulated ECUReset, M6.1–M6.2 UDS DataIdentifier services, M7.1–M7.2 UDS DTC services, M8.1–M8.2 simulator SecurityAccess, and M9 Python tester/integration tests are implemented. The server handles UDP discovery on port 13400 and accepts multiple concurrent TCP clients, with a local 16 MiB per-frame payload limit.
+> **Current status:** M3.5 UDP discovery, M4.1–M4.5 TCP transport and diagnostic flow, M5.1–M5.2 UDS SessionControl, TesterPresent, and simulated ECUReset, M6.1–M6.2 UDS DataIdentifier services, M7.1–M7.2 UDS DTC services, M8.1–M8.2 simulator SecurityAccess, and M9 Python tester/integration tests are implemented. M10.1 defined the deployment boundary, and M10.3 Docker deployment is done for `amd64`; M10.2 native Debian packaging and M10.4 security scanning are upcoming. The server handles UDP discovery on port 13400 and accepts multiple concurrent TCP clients, with a local 16 MiB per-frame payload limit.
 
 ## Project layout
 
@@ -139,7 +139,7 @@ ctest --test-dir build/debug --output-on-failure
 1. CMake reads `CMakeLists.txt` and configures a C++17 build with strict warnings.
 2. It creates `doip_uds_core` from the implementation in `src/`, exposing headers under `include/`.
 3. It creates `doip_server` from `apps/doip_server/main.cpp`, linked to the core library.
-4. With `DOIP_BUILD_TESTS=ON` (the default), it finds or downloads GoogleTest, creates the C++ unit/integration test targets, and registers them plus the Python DoIP tester integration test with CTest.
+4. With `DOIP_BUILD_TESTS=ON` (the default), it finds or downloads GoogleTest, creates the C++ unit/integration test targets, and registers them with CTest, plus the Python DoIP tester integration test and, on Unix-like systems, a `SIGTERM` shutdown test.
 5. Ninja executes the generated compile and link steps. CTest runs the registered tests.
 
 The core library exposes DoIP and vehicle-identification codecs, UDP/TCP
@@ -153,16 +153,20 @@ standards-specific checks are based on the project's local reference copy of
 ISO 13400-2:2012(E).
 M4.3 and M4.4 implement version-0x02 message formats and selected address
 policies; they do not claim complete conformance to this or later editions.
-See [`docs/m3_2_ecu_identity_configuration.md`](docs/m3_2_ecu_identity_configuration.md),
+See [`docs/m2_doip_header_codec.md`](docs/m2_doip_header_codec.md),
+[`docs/m3_1_vehicle_identification_codec.md`](docs/m3_1_vehicle_identification_codec.md),
+[`docs/m3_2_ecu_identity_configuration.md`](docs/m3_2_ecu_identity_configuration.md),
 [`docs/m3_3_udp_transport.md`](docs/m3_3_udp_transport.md),
+[`docs/m3_4_vehicle_identification_handler.md`](docs/m3_4_vehicle_identification_handler.md),
 [`docs/m4_1_tcp_transport.md`](docs/m4_1_tcp_transport.md),
 [`docs/m4_2_tcp_message_framing.md`](docs/m4_2_tcp_message_framing.md),
 [`docs/m4_3_routing_activation.md`](docs/m4_3_routing_activation.md),
 [`docs/m4_4_diagnostic_message_transport.md`](docs/m4_4_diagnostic_message_transport.md),
 [`docs/m4_5_tcp_diagnostic_flow.md`](docs/m4_5_tcp_diagnostic_flow.md),
 [`docs/m5_uds_dispatcher.md`](docs/m5_uds_dispatcher.md),
-[`docs/m8_security_access.md`](docs/m8_security_access.md), and
-[`docs/m3_4_vehicle_identification_handler.md`](docs/m3_4_vehicle_identification_handler.md)
+[`docs/m6_did_services.md`](docs/m6_did_services.md),
+[`docs/m7_dtc_services.md`](docs/m7_dtc_services.md), and
+[`docs/m8_security_access.md`](docs/m8_security_access.md)
 for implementation details.
 
 ## Development direction
@@ -196,13 +200,13 @@ Implement protocol logic in the core library, keeping the executable entry point
   - [x] **M7.2 — Build the DTC services:** implemented the agreed DTC model and `0x19`/`0x14` behavior; added configuration, unit, and integration tests plus a dedicated M7 demo. See the [M7 DTC services guide](docs/m7_dtc_services.md) and [M7 DTC services demo](docs/demo_m7_dtc_services.md).
 - [x] M8 UDS SecurityAccess, 0x27
   - [x] **M8.1 — Define the SecurityAccess boundary:** define the simulator security level, seed/key exchange, per-connection authorization, protected DID operation, state reset behavior, and negative responses. See the [M8 SecurityAccess guide](docs/m8_security_access.md).
-  - [x] **M8.2 — Build the SecurityAccess service:** implement the simulator-only `0x27` exchange, guard writable DID access, and add dispatcher/TCP tests and a live demo.
+  - [x] **M8.2 — Build the SecurityAccess service:** implement the simulator-only `0x27` exchange, guard writable DID access, and add dispatcher/TCP tests and a live demo. See the [M8 SecurityAccess guide](docs/m8_security_access.md) and [M8 SecurityAccess demo](docs/demo_m8_security_access.md).
 - [x] M9 Python tester and integration tests
   - [x] **M9.1 — Define the tester boundary:** keep the standard-library client local to the simulator, validate DoIP framing and ACK/UDS response sequencing, and avoid arbitrary UDS or key-guessing modes. See the [M9 Python tester guide](docs/m9_python_tester.md).
   - [x] **M9.2 — Build the tester and integration test:** add the Python smoke-test CLI, configurable loopback/ephemeral server ports, and a CTest integration test. See the [M9 Python tester demo](docs/demo_m9_python_tester.md).
 - [ ] M10 native and Docker deployment, CodeQL, Trivy. See the [M10 container and security plan](docs/m10_container_security_plan.md).
   - [x] **M10.1 — Define the deployment boundary:** describe native `.deb`/`systemd` and Docker deployment, networking, security scanning, and verification. See the [M10.1 deployment boundary](docs/m10_1_deployment_boundary.md).
-  - [ ] **M10.2 — Native Debian deployment:** add graceful shutdown, package the server as a `.deb` with a `systemd` service, and verify package/service lifecycle on Linux.
+  - [ ] **M10.2 — Native Debian deployment:** package the server as a `.deb` with a `systemd` service, reuse the graceful `SIGTERM` shutdown added in M10.3 for `systemd` stop, and verify package/service lifecycle on Linux.
   - [x] **M10.3 — Docker deployment:** build a non-root runtime image, test TCP/UDP behavior and SIGTERM shutdown, and document host/bridge networking. See the [M10.3 Docker demo](docs/demo_m10_3_docker.md).
   - [ ] **M10.4 — Security scanning and documentation:** add CodeQL and Trivy workflows, deployment guides/demos, and final README/roadmap links.
 
