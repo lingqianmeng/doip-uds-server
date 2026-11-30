@@ -81,6 +81,6 @@ ctest --preset debug --output-on-failure -R "UdsDispatcher|DiagnosticFlowTcp"
 Out of scope for M5 were DID services (`0x22`/`0x2E`), SecurityAccess
 (`0x27`), real hardware or process reset, and inactivity timers. Later
 milestones added the DID, DTC, and SecurityAccess services; see the
-[M6 DID services guide](m6_did_services.md), the
-[M7 DTC services guide](m7_dtc_services.md), and the
-[M8 SecurityAccess guide](m8_security_access.md).
+[M6 DID services guide](../m6/m6_did_services.md), the
+[M7 DTC services guide](../m7/m7_dtc_services.md), and the
+[M8 SecurityAccess guide](../m8/m8_security_access.md).

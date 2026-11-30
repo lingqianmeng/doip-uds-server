@@ -88,7 +88,7 @@ The payload length matters for transport. TCP is a byte stream: one socket
 read is not guaranteed to contain exactly one complete DoIP message. Since
 M4.2, the TCP receiver uses the header's declared length to assemble and parse
 complete messages; see the
-[M4.2 TCP message framing guide](m4_2_tcp_message_framing.md).
+[M4.2 TCP message framing guide](../m4/m4_2_tcp_message_framing.md).
 
 ## How this fits the roadmap
 

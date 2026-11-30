@@ -1,6 +1,6 @@
 # demo_m4_1_tcp_connections
 
-This is an M4.1 variant of the [M3.5 UDP discovery demo](demo_m3_5_udp_discovery.md).
+This is an M4.1 variant of the [M3.5 UDP discovery demo](../m3/demo_m3_5_udp_discovery.md).
 It leaves that original demo unchanged and adds visible TCP connection
 traffic alongside its UDP VAM/VIR exchange.
 
@@ -14,7 +14,7 @@ traffic alongside its UDP VAM/VIR exchange.
 | Terminal 3 | Sends a VIR and receives a VAM | One combined client performs VIR/VAM, then opens a TCP connection |
 
 Use the prerequisites and Loopback interface selection in the
-[original demo guide](demo_m3_5_udp_discovery.md). Run these commands from the
+[original demo guide](../m3/demo_m3_5_udp_discovery.md). Run these commands from the
 repository root in three PowerShell terminals.
 
 ## Terminal 1 — capture both protocols
@@ -50,7 +50,7 @@ identity, then establishes a TCP connection and holds it open:
 .\tools\doip_m4_1_demo.ps1 -Destination 127.0.0.1 -HoldSeconds 10
 ```
 
-The original [M3 UDP client](../tools/doip_vir_vam_demo.ps1) remains available
+The original [M3 UDP client](../../tools/doip_vir_vam_demo.ps1) remains available
 and unchanged for the original demo. The server should log `[VAM response]`,
 `[TCP] Accepted client`, and, after the hold period, `[TCP] Client ...
 disconnected`.

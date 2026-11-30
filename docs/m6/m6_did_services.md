@@ -37,7 +37,7 @@ Diagnostic Message ACK before any separate UDS response.
 - Reads are not session-restricted; they are available in the default,
   programming, and extended sessions. Writes require the extended session
   and, since M8, an unlocked simulator security level. See the
-  [M8 SecurityAccess guide](m8_security_access.md).
+  [M8 SecurityAccess guide](../m8/m8_security_access.md).
 - Malformed request lengths use NRC `0x13`; unsupported DIDs or access
   directions use NRC `0x31`; writes in the default session use NRC `0x7E`.
 - The existing DoIP ACK-before-UDS-response flow and positive-response
