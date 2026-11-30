@@ -138,10 +138,11 @@ The workflows are `.github/workflows/codeql.yml` and
 Release build with tests disabled) and Python on pushes and pull requests
 targeting `main`, weekly, and on manual dispatch. Trivy scans repository
 files (`vuln,misconfig,secret`) and the built Docker image (`vuln`) on the
-same triggers, fails on fixable HIGH and CRITICAL findings, and uploads
-separate SARIF categories (`trivy-filesystem` and `trivy-image`). SARIF
-uploads are skipped on fork pull requests, which do not receive
-`security-events: write`.
+same triggers, prints a table summary in the Actions log, fails on fixable
+HIGH and CRITICAL findings, attaches the `.sarif` files as workflow artifacts
+on every run, and uploads separate SARIF categories (`trivy-filesystem` and
+`trivy-image`) to GitHub Code Scanning. Code-scanning SARIF uploads are
+skipped on fork pull requests, which do not receive `security-events: write`.
 
 **Done when:** both scanning workflows run on the intended triggers, findings
 are gated and uploaded as specified, and the docs describe both deployment
