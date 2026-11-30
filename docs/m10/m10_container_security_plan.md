@@ -119,6 +119,10 @@ failure.
 
 ## M10.4 - Security scanning and release documentation
 
+**Status:** In progress. The CodeQL and Trivy workflows are implemented;
+native deployment documentation depends on M10.2, and final release
+documentation remains open.
+
 - Add a CodeQL workflow for C++ and Python on pushes, pull requests, and a
   weekly schedule. Use a manual CMake build for C++ and minimal workflow
   permissions.
@@ -128,6 +132,16 @@ failure.
 - Complete the deployment guide and demos for native and Docker use, including
   build/install/run/upgrade/removal commands, networking experiments, known
   limitations, and the security scan workflows. Update README and roadmap links.
+
+The workflows are `.github/workflows/codeql.yml` and
+`.github/workflows/trivy.yml`. CodeQL analyzes C++ (via a manual CMake
+Release build with tests disabled) and Python on pushes and pull requests
+targeting `main`, weekly, and on manual dispatch. Trivy scans repository
+files (`vuln,misconfig,secret`) and the built Docker image (`vuln`) on the
+same triggers, fails on fixable HIGH and CRITICAL findings, and uploads
+separate SARIF categories (`trivy-filesystem` and `trivy-image`). SARIF
+uploads are skipped on fork pull requests, which do not receive
+`security-events: write`.
 
 **Done when:** both scanning workflows run on the intended triggers, findings
 are gated and uploaded as specified, and the docs describe both deployment
