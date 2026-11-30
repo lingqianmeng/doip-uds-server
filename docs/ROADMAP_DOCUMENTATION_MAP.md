@@ -49,14 +49,14 @@ README remains the top-level overview and setup guide.
 ## Upcoming roadmap steps
 
 README status matches this map: M1–M9, M10.1, and M10.3 are done. The parent
-M10 item stays open. M10.2 and M10.4 are upcoming and have no guide of their
-own; both are described in the
+M10 item stays open. M10.2 is upcoming and M10.4 is in progress; both are
+tracked in the
 [M10 container and security plan](m10/m10_container_security_plan.md).
 
 | Roadmap step | Guide | Status |
 |---|---|---|
 | M10.2 — Native Debian deployment | [m10_container_security_plan](m10/m10_container_security_plan.md) | Upcoming. The plan describes the `.deb` and `systemd` service. |
-| M10.4 — Security scanning and release documentation | [m10_container_security_plan](m10/m10_container_security_plan.md) | In progress. CodeQL and Trivy workflows are implemented; native deployment and final release docs remain open until M10.2 is complete. |
+| M10.4 — Security scanning and release documentation | [m10_4_security_scanning](m10/m10_4_security_scanning.md) | In progress. PR #48 added CodeQL and Trivy; PRs #49 and #50 added downloadable reports. Final release docs remain open until M10.2 is complete. |
 
 M5 through M9 were
 each delivered as one milestone in two sub-milestones: a boundary-definition
