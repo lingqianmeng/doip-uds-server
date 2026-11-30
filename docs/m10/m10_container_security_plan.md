@@ -136,11 +136,14 @@ documentation remains open.
 The workflows are `.github/workflows/codeql.yml` and
 `.github/workflows/trivy.yml`. CodeQL analyzes C++ (via a manual CMake
 Release build with tests disabled) and Python on pushes and pull requests
-targeting `main`, weekly, and on manual dispatch. Trivy scans repository
-files (`vuln,misconfig,secret`) and the built Docker image (`vuln`) on the
-same triggers, prints a table summary in the Actions log, fails on fixable
-HIGH and CRITICAL findings, attaches the `.sarif` files as workflow artifacts
-on every run, and uploads separate SARIF categories (`trivy-filesystem` and
+targeting `main`, weekly, and on manual dispatch, writes per-language SARIF
+outputs (`codeql-results/c-cpp.sarif`, `codeql-results/python.sarif`), and
+publishes them as per-run workflow artifacts (`codeql-c-cpp-sarif`,
+`codeql-python-sarif`). Trivy scans repository files
+(`vuln,misconfig,secret`) and the built Docker image (`vuln`) on the same
+triggers, prints a table summary in the Actions log, fails on fixable HIGH and
+CRITICAL findings, attaches the `.sarif` files as workflow artifacts on every
+run, and uploads separate SARIF categories (`trivy-filesystem` and
 `trivy-image`) to GitHub Code Scanning. Code-scanning SARIF uploads are
 skipped on fork pull requests, which do not receive `security-events: write`.
 
