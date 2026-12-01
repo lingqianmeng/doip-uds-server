@@ -45,15 +45,8 @@ protected:
 
 class UdpListener : public UdpTransport {
 public:
-    /// source_address, when it is a unicast address, is written into each
-    /// outgoing datagram. The socket itself stays bound to bind_address.
-    /// Linux delivers subnet and limited broadcasts to a wildcard socket,
-    /// not to a socket bound only to the server's unicast address, so a
-    /// server that must receive those broadcasts binds 0.0.0.0 and passes
-    /// its configured IP here.
     explicit UdpListener(const std::string& bind_address = "0.0.0.0",
-                         std::uint16_t port = kDoipUdpPort,
-                         const std::string& source_address = {});
+                         std::uint16_t port = kDoipUdpPort);
     ~UdpListener() override;
 
     UdpListener(const UdpListener&) = delete;

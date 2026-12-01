@@ -333,16 +333,16 @@ int main(int argc, char* argv[]) {
     if (!options.bind_address_set) {
         options.bind_address = identity.bind_address;
     }
-    // A unicast bind address is the server IP. TCP listens on it. UDP stays on
-    // the wildcard address so subnet and limited broadcasts are delivered, and
-    // each outgoing datagram uses the configured IP as its source. The VAM
-    // payload has no IP field; the tester reads that UDP source address.
-    const bool pin_udp_source = options.bind_address != "0.0.0.0";
+    // A unicast bind address is the server IP used for TCP. UDP stays on the
+    // wildcard address: Linux delivers subnet and limited broadcasts to that
+    // socket, and not to one bound only to the unicast address. The kernel
+    // selects the UDP source from the sending interface. The VAM payload has
+    // no IP field; the tester reads that source address.
+    const bool receive_broadcasts_on_wildcard = options.bind_address != "0.0.0.0";
 
     try {
-        doip_uds::UdpListener listener(pin_udp_source ? "0.0.0.0" : options.bind_address,
-                                       options.udp_port,
-                                       pin_udp_source ? options.bind_address : "");
+        doip_uds::UdpListener listener(
+            receive_broadcasts_on_wildcard ? "0.0.0.0" : options.bind_address, options.udp_port);
         doip_uds::TcpListener tcp_listener(options.bind_address, options.tcp_port);
         std::signal(SIGINT, handle_interrupt);
         std::signal(SIGTERM, handle_interrupt);

@@ -28,7 +28,8 @@ struct EcuIdentity {
     std::vector<EcuDidConfiguration> dids;
     std::vector<EcuDtcConfiguration> dtcs;
     // 0.0.0.0 listens on every local IPv4 address. A unicast address is the
-    // server IP: TCP binds to it, and UDP announcements use it as the source.
+    // server IP used for TCP. UDP stays on the wildcard address so broadcasts
+    // are received; the kernel chooses the UDP source from the interface.
     std::string bind_address{"0.0.0.0"};
     // Destination of the three startup vehicle announcements.
     std::string broadcast_address{"255.255.255.255"};

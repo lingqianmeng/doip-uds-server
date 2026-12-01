@@ -46,9 +46,11 @@ optional. When they are omitted, the server binds `0.0.0.0` and announces to
 
 `bind_address` is the server's IP. TCP listens on it. UDP listens on
 `0.0.0.0`, because Linux delivers a subnet broadcast to the wildcard socket
-and not to a socket bound only to the unicast address. Outgoing announcements
-and identification responses use `bind_address` as their UDP source.
-`broadcast_address` is the destination of the three startup announcements.
+and not to a socket bound only to the unicast address. The kernel chooses
+the UDP source from the address on that interface, so `--ip` has to equal
+`bind_address`. The server does not write the configured address into the
+packet header. `broadcast_address` is the destination of the three startup
+announcements.
 `--bind-address` on the command line overrides the configured bind address.
 The container is started with `--ip` equal to `bind_address`.
 
