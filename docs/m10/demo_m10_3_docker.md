@@ -5,8 +5,9 @@ container, exercises TCP diagnostics and UDP vehicle identification, and
 checks graceful shutdown. It uses the default configuration. The PowerShell
 commands publish port 13400 on loopback. The Linux commands publish it on the
 default bridge network. Linux (native or WSL2 on Windows) and Docker Engine
-are already installed, and `docker run hello-world` succeeds. Do not expose
-this simulator to a real vehicle network.
+are already installed, and `docker run hello-world` succeeds. To keep the
+packets from that run, follow [Packet capture](#packet-capture) and start it
+before `docker run`. Do not expose this simulator to a real vehicle network.
 
 ## Prerequisites
 
@@ -16,6 +17,182 @@ this simulator to a real vehicle network.
   dependencies and runs the CMake/CTest suite in the builder stage. If CTest
   fails, that step fails and the runtime image is not produced.
 - Run the commands from the repository root.
+
+## Packet capture
+
+This capture has to be running before the `docker run` in
+[Build and run](#build-and-run). Build the image before starting `dumpcap`.
+Leave the capture running through the TCP demo and the UDP check, and stop it
+before [Verify graceful shutdown](#verify-graceful-shutdown). The trace is a
+local `.pcapng` under `captures/`. Files matching `captures/*.pcapng` are
+gitignored.
+
+Take the capture on the Linux host that runs Docker Engine, with `dumpcap`
+on the `any` interface. For Docker Engine installed in WSL2 Ubuntu, that host
+is the WSL2 shell, and `sudo` there is enough to capture. The same command
+covers a native Linux machine. `any` is the capture that holds the whole
+run-down: the startup announcements on the Docker bridge, the tester's
+traffic to `127.0.0.1:13400` on loopback, and the packets `docker-proxy`
+forwards into the container.
+
+Confirm this shell is that host. The default bridge is `docker0`:
+
+```sh
+ip -br addr show docker0
+```
+
+The address is usually `172.17.0.1/16`. Announcements are in this capture only
+in the shell where that command prints the bridge. No output means the
+default bridge is not here yet: the daemon has not created it, or Docker
+Desktop is keeping it in its utility VM.
+
+On that bridge, each `[VAM startup] Sent` line is one UDP datagram from the
+container's address to `255.255.255.255:13400`. The datagram stays on the
+bridge segment. This is the interface that has the three announcements.
+Windows and a LAN peer are outside that segment. The bridge also carries the
+TCP diagnostic session and the unicast UDP check after Docker's default
+userland proxy, `docker-proxy`, forwards them. Those forwarded packets use
+the bridge gateway, usually `172.17.0.1`, and the container address.
+
+Loopback on the same host shows the tester side of a client that uses
+`127.0.0.1:13400`. The DoIP bytes there are the bytes the tester sent and
+received. With the engine in WSL2, a TCP tester started from Windows
+PowerShell arrives through WSL2's localhost forwarder. In the WSL file that
+session is `127.0.0.1` on loopback. The bridge then shows a second TCP
+connection, from `docker-proxy` to the container, carrying the same DoIP
+payload. An `any` capture contains both conversations. A client started in
+the Linux shell, including the UDP check, is already on that shell's
+loopback, and the same proxy split follows.
+
+Capturing `docker0` alone is the alternative when one container-side trace
+is easier to read. Those frames are Ethernet. The file still has the
+announcements and the proxied TCP and UDP. The tester's original
+`127.0.0.1` socket is the part only `any` adds. If the bridge is not named
+`docker0`, use the name from `dumpcap -D`.
+
+Windows Wireshark can record its Npcap Loopback adapter after Npcap is
+installed, and that install needs a Windows administrator. The adapter shows
+the Windows end of localhost. Announcements that stay on the Docker bridge
+are visible on the Linux bridge interface.
+
+A helper container started with `--network container:doip-uds` sees the
+server's own interface, the same packets as `docker0`. It can start only
+after `docker run` has created the server. The three announcements finish
+within about 1.5 seconds, so that sidecar misses the start of the run.
+
+A log line `[VAM startup] Warning: announcement N/3 failed: sendto:
+Operation not permitted` means that attempt transmitted nothing. The capture
+has no datagram for it. On WSL2 this is the usual result of `--network host`,
+described in [Networking](#networking). For the bridge `docker run` in this
+demo, a `Sent` line is a datagram on `docker0`.
+
+`dumpcap` is in the `tshark` package. The install uses `sudo` inside WSL or
+Linux. If apt asks whether non-superusers may capture packets, either answer
+works with the commands below.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y tshark
+```
+
+From the repository root, start the capture and leave it in the foreground.
+The filename is UTC. `dumpcap` prints the path when it starts.
+
+```sh
+mkdir -p captures
+capture="captures/doip_m10_3_$(date -u +%Y%m%dT%H%M%SZ).pcapng"
+printf '%s\n' "$capture"
+sudo dumpcap -i any -f "port 13400" -w "$capture"
+```
+
+The `-f` filter chooses what is written: TCP and UDP on the published host
+port, including broadcasts to UDP port 13400. Display filters come later and
+can be changed without capturing again. For the troubleshooting publish on
+host port 18400, use `-f "port 18400"`. Announcements stay on the bridge when
+the port is published on `127.0.0.1` only, as in the PowerShell `docker run`
+and the README quick start. A client of `127.0.0.1` still appears on loopback
+and, after `docker-proxy`, on the bridge.
+
+For the bridge alone, set `capture` with the block above and run this instead
+of `-i any`, after `ip link show docker0` succeeds:
+
+```sh
+sudo dumpcap -i docker0 -f "port 13400" -w "$capture"
+```
+
+While `dumpcap` is running, use other terminals in this order:
+
+1. `docker run` from [Build and run](#build-and-run).
+2. Wait until `docker logs doip-uds` shows three `[VAM startup]` lines. The
+   first wait is up to 500 ms, so allow about two seconds. See
+   [Check the container](#check-the-container).
+3. Run the TCP demo in
+   [Exercise TCP diagnostics and UDP discovery](#exercise-tcp-diagnostics-and-udp-discovery).
+   From WSL2, the Linux command and the Windows PowerShell command both reach
+   the published TCP port.
+4. Run the UDP check from the Linux or WSL2 shell in that section. On WSL2,
+   that shell is where the unicast request and response are on an interface
+   this capture records. The
+   [README quick start](../../README.md#quick-start-docker-demo) treats
+   Windows-to-WSL2 localhost forwarding as TCP.
+5. Pause briefly so the TCP teardown is in the file.
+
+In the `dumpcap` terminal, stop it with **Ctrl+C**. `$capture` is still set
+in that shell. Return the file to your user:
+
+```sh
+sudo chown "$(id -u):$(id -g)" "$capture"
+```
+
+`docker stop` can follow. The shutdown does not have to be in the file.
+
+An `any` capture uses a Linux cooked-capture header. Wireshark still decodes
+DoIP on port 13400. The header's interface index matches `ip link` and
+separates `lo` from `docker0`.
+
+Open the file from the Linux or WSL2 shell:
+
+```sh
+wireshark "$capture"
+```
+
+The GUI is the optional `wireshark` package
+(`sudo apt-get install -y wireshark`). On WSL2 it opens when WSLg is
+available. If Wireshark is already installed on Windows, open the same
+`.pcapng` from the `\\wsl$\` copy of `captures/`. Opening a saved file uses
+Wireshark's file reader. Npcap is for a live Windows capture. Without a GUI,
+print the DoIP frames with `tshark`:
+
+```sh
+tshark -r "$capture" -Y "doip"
+```
+
+Display filters, in the Wireshark display-filter bar or as the `-Y` argument:
+
+| Filter | What it shows |
+|---|---|
+| `doip` | Packets Wireshark decodes as DoIP on port 13400. |
+| `udp.port == 13400` | Startup announcements and the unicast identification exchange. |
+| `tcp.port == 13400` | The diagnostic TCP session, including its handshake and teardown. |
+| `uds` | UDS carried inside a decoded diagnostic message. |
+| `doip.payload.type == 0x0001` | Vehicle-identification requests. |
+| `doip.payload.type == 0x0004` | Announcements and identification responses. |
+
+TCP segment boundaries are not DoIP frame boundaries. Use **Follow → TCP
+Stream** on one conversation. On an `any` capture, each unicast exchange is
+stored twice. The `127.0.0.1` conversation is the tester side. The
+bridge-gateway conversation is `docker-proxy` talking to the container.
+Announcements appear on the bridge.
+
+| Exchange | Transport and payload type | What to expect |
+|---|---|---|
+| Startup announcement | UDP `0x0004` | Three datagrams to `255.255.255.255:13400` when the log says `Sent`. A failed send has no packet. |
+| Vehicle-identification request | UDP `0x0001` | The 8-byte request from `test_doip_udp_smoke.py`. |
+| Vehicle-identification response | UDP `0x0004` | The 41-byte unicast reply. With the default config the VIN is `WVWZZZ00000000001`. |
+| Routing activation request | TCP `0x0005` | Tester `0x0E00`, default activation type. |
+| Routing activation response | TCP `0x0006` | ECU `0x1001`, response code `0x10`. |
+| Diagnostic message | TCP `0x8001` | Each UDS request and each UDS response in the TCP demo. |
+| Diagnostic message ACK | TCP `0x8002` | Code `0x00`, ahead of each UDS response. |
 
 ## Build and run
 
@@ -38,7 +215,8 @@ docker run --detach --name doip-uds `
 
 On Linux, the same image can listen on the default bridge network. `-d` runs
 it in the background, and `-p` publishes container port 13400 for TCP and UDP
-on the host. Remove an existing `doip-uds` container first; see
+on the host. Start [Packet capture](#packet-capture) before this command so
+the file includes startup. Remove an existing `doip-uds` container first; see
 [Container lifecycle](#container-lifecycle).
 
 ```sh
@@ -113,8 +291,10 @@ Listening for DoIP vehicle-identification requests on UDP port 13400 and TCP con
 The listening line is the server's normal text. With `-d`, stop the container
 with `docker stop`, which sends `SIGTERM`. Each `Sent` line means that
 announcement's `sendto` to `255.255.255.255:13400` succeeded on the container
-network. Whether another machine can capture the broadcast is covered in
-[Networking](#networking).
+network. Those datagrams are on the Docker bridge, and
+[Packet capture](#packet-capture) records them there.
+[Networking](#networking) covers a refused send, which transmits nothing, and
+why another machine does not receive the broadcast.
 
 ## Exercise TCP diagnostics and UDP discovery
 
@@ -171,14 +351,24 @@ exchange. After the demo, `docker logs doip-uds` also contains `[TCP]` and
 `DoIP tester failed: ...` to standard error and exits `1`.
 
 Send a unicast UDP vehicle-identification request through the published UDP
-port:
+port. From Linux or WSL2:
+
+```sh
+python3 tests/integration/test_doip_udp_smoke.py --port 13400
+```
+
+From Windows PowerShell:
 
 ```powershell
 python .\tests\integration\test_doip_udp_smoke.py --port 13400
 ```
 
-Port publishing allows this unicast request/reply check. Broadcast limits are
-in [Networking](#networking).
+Port publishing forwards this unicast request and the reply. For Docker
+Engine inside WSL2, run the Linux command. The
+[README quick start](../../README.md#quick-start-docker-demo) records that
+Windows-to-WSL2 localhost forwarding carries TCP, so the UDP check belongs
+in the WSL shell. That is also where [Packet capture](#packet-capture)
+records the exchange. Broadcast limits are in [Networking](#networking).
 
 To supply a different ECU configuration, mount a readable JSON file at the
 container path and recreate the container:
@@ -266,9 +456,10 @@ Publishing `13400/udp` does not carry broadcast discovery from Windows into
 WSL2 or into the bridge network. A Windows datagram to
 `255.255.255.255:13400` does not arrive as a vehicle-identification request
 inside the container. Startup announcements are sent to that same limited
-broadcast address on the container network. TCP to a known host IP still
-reaches the published port. Docker Desktop networking differs from native
-Linux Docker; record actual results for a separate LAN peer.
+broadcast address on the container network. A host capture of the ones that
+were sent is described in [Packet capture](#packet-capture). TCP to a known
+host IP still reaches the published port. Docker Desktop networking differs
+from native Linux Docker; record actual results for a separate LAN peer.
 
 `--network host` places the server in the host network namespace, where it
 binds port 13400 on the host directly. On WSL2, `sendto` of
@@ -356,10 +547,17 @@ incident and CI verification are recorded in the
 | `docker rmi doip-uds-server:m10` | Remove the image after no container references it. |
 | `docker builder prune -f` | Delete unused build cache without prompting. |
 | `docker run -d --name doip-uds -p 13400:13400/tcp -p 13400:13400/udp doip-uds-server:m10` | Start on the default bridge and publish port 13400. |
+| `ip -br addr show docker0` | Show the default bridge. Capture in the shell where this prints an address. |
+| `sudo apt-get install -y tshark` | Install `dumpcap` and `tshark` for the packet capture. |
+| `sudo dumpcap -i any -f "port 13400" -w captures/doip_m10_3_<timestamp>.pcapng` | Record port 13400 on every interface. Start before `docker run`, then stop with Ctrl+C. |
+| `sudo dumpcap -i docker0 -f "port 13400" -w captures/doip_m10_3_<timestamp>.pcapng` | Record port 13400 on the default bridge only. |
+| `tshark -r captures/doip_m10_3_<timestamp>.pcapng -Y doip` | Print DoIP packets from the saved capture. |
 | `docker ps` / `docker ps -a` | List running containers, or running and stopped containers. |
 | `docker logs doip-uds` | Show the server log. |
 | `docker port doip-uds` | Show published TCP and UDP port 13400. |
 | `python3 tools/doip_tester.py demo --port 13400` | Run the demo from Linux against `127.0.0.1`. |
 | `python .\tools\doip_tester.py demo --port 13400` | Run the same demo from Windows PowerShell. |
+| `python3 tests/integration/test_doip_udp_smoke.py --port 13400` | Unicast UDP identification check from Linux or WSL2. |
+| `python .\tests\integration\test_doip_udp_smoke.py --port 13400` | The same UDP check from Windows PowerShell. |
 | `docker stop --time 5 doip-uds` | Send `SIGTERM` and wait up to 5 seconds. |
 | `docker start doip-uds` | Start the existing container again. |
