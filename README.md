@@ -28,30 +28,47 @@ and their PR history.
 
 ## Quick start: Docker demo
 
-Start the simulated ECU in Docker **from a WSL2 or native Linux shell**.
-Run the Python tester on the same computer, either from the Windows host
-or from WSL2/Linux. No separate ECU, Raspberry Pi, or vehicle is needed.
+The simulated ECU always runs in a Docker container on a Linux Docker host. No
+separate ECU, Raspberry Pi, or vehicle is needed. Choose **one** of the
+following setups. Each is standalone, with its own prerequisites and commands;
+do not combine them.
 
-| Computer | Docker server | Python tester |
-| --- | --- | --- |
-| Windows PC with WSL2 | Start from WSL2 using Docker Engine in that distro or Docker Desktop with WSL integration. | Windows PowerShell or WSL2. If Docker Engine runs inside WSL2, run the UDP check in that distro; Windows localhost forwarding supports TCP, not UDP. |
-| Native Linux PC | Start from Linux using Docker Engine. | Linux shell on the same PC. |
+| Setup | Server (Docker) | Python tester | Covers |
+| --- | --- | --- | --- |
+| **A** Windows PC, all in WSL2 | WSL2 | WSL2 | TCP demo and UDP check |
+| **B** Windows PC, tester on Windows | WSL2 | Windows PowerShell | TCP demo only |
+| **C** Native Linux PC | Linux | Linux | TCP demo and UDP check |
 
-**Prerequisites**
+Every setup is verified on `amd64` and stays on loopback. Do not connect it to
+a real vehicle network. No C++ compiler, CMake, or Wireshark is needed. Run
+all commands from the repository root. Port 13400 (TCP and UDP) must be free,
+and the image build needs internet access.
 
-- Docker running Linux containers and available from your WSL2/Linux shell.
-  The demo is verified on `amd64`.
-- Python 3.7+ installed where you run the tester: Windows or WSL2/Linux.
-- Internet access for the image build and TCP and UDP port 13400 free on the
-  Docker host.
-- A local checkout. Run commands from the repository root in each shell.
+### Prerequisites per setup
 
-Keep the demo on loopback; do not connect it to a real vehicle network.
-No host C++ compiler, CMake, or Wireshark is needed.
+**A: Windows PC, all in WSL2**
+
+- WSL2 with a Linux distribution, and this repository checked out inside it.
+- Docker Engine in that distribution, or Docker Desktop with WSL integration
+  enabled for it.
+- Python 3 (3.7+) in the WSL2 distribution.
+
+**B: Windows PC, tester on Windows**
+
+- Everything from setup A, except Python in WSL2 is not needed.
+- Python 3.7+ on Windows, and a checkout of the repository on Windows for
+  the tester scripts.
+- Windows reaches the container through WSL2 localhost forwarding, which
+  covers TCP only. Run the UDP check with setup A.
+
+**C: Native Linux PC**
+
+- Docker Engine and Python 3 (3.7+).
 
 ### 1. Start Server
 
-From WSL2 or native Linux, build the image and start the container:
+Same in every setup. In the WSL2 or Linux shell, build the image and start the
+container:
 
 ```bash
 docker build -t doip-uds-server:m10 .
@@ -61,41 +78,32 @@ docker logs doip-uds
 
 ### 2. Python Tester
 
-Once the log shows `Listening for DoIP`, choose one of the following shells
-to run the TCP diagnostic demo and UDP discovery check. Both scripts connect
-to `127.0.0.1`, so the published ports must be reachable on that shell's
-loopback interface.
+Wait until the log shows `Listening for DoIP`. Both scripts connect to
+`127.0.0.1`, so run them where that address reaches the published port.
 
-**Windows host (PowerShell):**
+- **Setups A and C**, in the same WSL2 or Linux shell:
 
-```powershell
-python .\tools\doip_tester.py demo --port 13400
-```
+  ```bash
+  python3 tools/doip_tester.py demo --port 13400
+  python3 tests/integration/test_doip_udp_smoke.py --port 13400
+  ```
 
-With Docker Desktop, you can also run the UDP check from PowerShell:
+- **Setup B**, in Windows PowerShell:
 
-```powershell
-python .\tests\integration\test_doip_udp_smoke.py --port 13400
-```
-
-**WSL2 or native Linux** (use the same shell environment as in step 1):
-
-```bash
-python3 tools/doip_tester.py demo --port 13400
-python3 tests/integration/test_doip_udp_smoke.py --port 13400
-```
+  ```powershell
+  python .\tools\doip_tester.py demo --port 13400
+  ```
 
 The TCP demo should report successful routing activation and print the ECU's
 VIN. The UDP check verifies unicast discovery, not LAN broadcasts.
 
 ### 3. Clean up
 
-Back in the WSL2/Linux shell from step 1, stop and remove the container:
+Same in every setup. In the WSL2 or Linux shell from step 1:
 
 ```bash
 docker stop doip-uds
 docker rm doip-uds
 ```
-
 See the [full Docker demo](docs/m10/demo_m10_3_docker.md) for expected
 output, networking, and troubleshooting.
