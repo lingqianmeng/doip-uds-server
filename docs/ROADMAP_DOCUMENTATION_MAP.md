@@ -8,9 +8,8 @@ separate document. This file is the index and stays at the top of `docs/`.
 The milestone guides and demos are linked from the tables below.
 
 Each milestone has its own folder, `docs/m<major>/`; for example, `docs/m4/`
-holds every M4.1–M4.5 guide and demo. M1 has no folder because the README is
-its documentation. Add new guides and demos to the folder of their milestone,
-and link across milestone folders with relative paths such as
+holds every M4.1–M4.5 guide and demo. Add new guides and demos to their
+milestone folders, and link across folders with relative paths such as
 `../m6/m6_did_services.md`.
 
 Demo documents follow the pattern `demo_m<major>_<minor>_<topic>.md`; their
@@ -23,13 +22,13 @@ For milestones without a minor number, omit that segment (for example,
 
 | Roadmap step | Guide | Documentation history |
 |---|---|---|
-| M1 — Project setup and CI | [README.md](../README.md) | Initial project setup and build instructions were introduced in PR #1. No separate M1 guide. |
+| M1 — Project setup and CI | [demo_m1_native_build](m1/demo_m1_native_build.md) | Initial project setup and build instructions were introduced in PR #1. The native build and test walkthrough now has its own demo note. |
 | M2 — DoIP generic-header codec | [m2_doip_header_codec](m2/m2_doip_header_codec.md) | Guide added in PR #4 after implementation PR #3. |
 | M3.1 — Vehicle-identification payload codec | [m3_1_vehicle_identification_codec](m3/m3_1_vehicle_identification_codec.md) | Guide added with implementation PR #6; standards alignment and guide updates followed in PR #7. |
 | M3.2 — ECU identity configuration | [m3_2_ecu_identity_configuration](m3/m3_2_ecu_identity_configuration.md) | Guide added with implementation PR #8. PRs #31 and #32 note the `dids` and `dtcs` configuration fields that M6 and M7 load. |
 | M3.3 — UDP transport | [m3_3_udp_transport](m3/m3_3_udp_transport.md) | UDP listener guide from PR #9, expanded in PR #10. PR #43 documents best-effort startup announcements: a failed send logs a `[VAM startup] Warning` and the server keeps running. |
 | M3.4 — Vehicle-identification request handler | [m3_4_vehicle_identification_handler](m3/m3_4_vehicle_identification_handler.md) | Request-handler guide from PR #11, updated in PR #12. PR #43 notes that a failed identification-response send is logged and stops the server only when the UDP socket itself is unusable. |
-| M3.5 — UDP discovery integration and usage | [m3_3_udp_transport](m3/m3_3_udp_transport.md), [m3_4_vehicle_identification_handler](m3/m3_4_vehicle_identification_handler.md), [demo_m3_5_udp_discovery](m3/demo_m3_5_udp_discovery.md), and [README run instructions](../README.md#build-and-test) | PR #12 updated the guides and README. The demo, added in PR #15, records the Scoop Wireshark loopback capture and VIR/VAM steps. PR #43 adds the startup-broadcast warning to that demo and the README. |
+| M3.5 — UDP discovery integration and usage | [m3_3_udp_transport](m3/m3_3_udp_transport.md), [m3_4_vehicle_identification_handler](m3/m3_4_vehicle_identification_handler.md), and [demo_m3_5_udp_discovery](m3/demo_m3_5_udp_discovery.md) | PR #12 updated the guides and README. The demo, added in PR #15, records the Scoop Wireshark loopback capture and VIR/VAM steps. PR #43 documented the startup-broadcast warning. |
 | M4.1 — TCP transport | [m4_1_tcp_transport](m4/m4_1_tcp_transport.md) and [demo_m4_1_tcp_connections](m4/demo_m4_1_tcp_connections.md) | Guide and demo added in PR #17. Adds the TCP listener, concurrent connection lifecycle, transport tests, and a capture/demo variant that preserves the original UDP guide. |
 | M4.2 — TCP message framing | [m4_2_tcp_message_framing](m4/m4_2_tcp_message_framing.md) and [demo_m4_2_tcp_message_framing](m4/demo_m4_2_tcp_message_framing.md) | Guide added in PR #19 and demo in PR #20. Adds bounded DoIP stream framing with tests, plus its own PowerShell walkthrough for fragmented, coalesced, and oversized messages. |
 | M4.3 — Routing activation | [m4_3_routing_activation](m4/m4_3_routing_activation.md) and [demo_m4_3_routing_activation](m4/demo_m4_3_routing_activation.md) | Guide and demo added in PR #25; demo updated in PR #26. Adds version-0x02 routing-activation codecs, per-connection state, response policy, TCP connection-level tests, and a dedicated activation demo. |

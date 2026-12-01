@@ -18,6 +18,8 @@ port 13400 on the Npcap Loopback adapter.
   to your user. The `dumpcap -D` output should include an `NPF_Loopback`
   adapter.
 - Run all commands below from the repository root.
+- For compiler prerequisites and native test commands, see the
+  [native build and test demo](../m1/demo_m1_native_build.md).
 
 ## Capture and run the demo
 
@@ -65,6 +67,14 @@ The client prints the VIN, logical address, EID, and GID returned by the
 server. The server labels this unicast reply `[VAM response]`. The request
 payload is a broadcast vehicle-identification request; this local demo sends
 it to `127.0.0.1` so the request/reply exchange stays on loopback.
+
+For Python instead of PowerShell, run `python tools/doip_vir_vam_demo.py
+--destination 127.0.0.1`. To test broadcast discovery, capture on the active
+network adapter before starting the server and omit `--destination` in
+Python or `-Destination` in PowerShell. Use an isolated test network, with
+the server listening on the test interface rather than only on loopback.
+See the [UDP transport guide](m3_3_udp_transport.md) for the distinction
+between non-fatal send warnings and fatal configuration or socket errors.
 
 Stop `dumpcap` with **Ctrl+C** after the demo completes. Stop the server with
 **Ctrl+C** in Terminal 2.
