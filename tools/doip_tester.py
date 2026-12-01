@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Run the simulator's DoIP/UDS smoke test against localhost."""
+"""Run the simulator's DoIP/UDS smoke test.
+
+By default the TCP demo connects to 127.0.0.1. `--discover` sends a vehicle
+identification request and then connects to the IP and logical address carried
+by the response. The response payload has no IP field; the IP is the UDP
+source address.
+"""
 
 import argparse
 import socket
@@ -22,9 +28,13 @@ class DoipError(Exception):
     """Raised when the simulator response violates the expected DoIP flow."""
 
 
+VIR_REQUEST = bytes((0xFF, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00))
+
+
 class DoipClient:
-    def __init__(self, port, tester_address, ecu_address, timeout):
+    def __init__(self, port, tester_address, ecu_address, timeout, host="127.0.0.1"):
         self.port = port
+        self.host = host
         self.tester_address = tester_address
         self.ecu_address = ecu_address
         self.timeout = timeout
@@ -33,12 +43,12 @@ class DoipClient:
     def __enter__(self):
         try:
             self.connection = socket.create_connection(
-                ("127.0.0.1", self.port), timeout=self.timeout
+                (self.host, self.port), timeout=self.timeout
             )
             self.connection.settimeout(self.timeout)
         except OSError as error:
             raise DoipError(
-                f"Could not connect to the local DoIP server on TCP port {self.port}: {error}"
+                f"Could not connect to the DoIP server at {self.host}:{self.port}: {error}"
             ) from error
         return self
 
@@ -150,8 +160,28 @@ def expect_response(client, request, expected, label):
     return response
 
 
-def run_demo(port, tester_address, ecu_address, timeout):
-    with DoipClient(port, tester_address, ecu_address, timeout) as client:
+def discover_vehicle(broadcast, port, timeout):
+    """Send a vehicle-identification request and return (source IP, logical address)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            client.settimeout(timeout)
+            client.sendto(VIR_REQUEST, (broadcast, port))
+            response, peer = client.recvfrom(1024)
+    except OSError as error:
+        raise DoipError(f"DoIP discovery failed: {error}") from error
+
+    if len(response) != 41:
+        raise DoipError(f"Unexpected discovery response length: {len(response)} bytes")
+    version, inverse_version, payload_type, payload_length = struct.unpack(">BBHI", response[:8])
+    if (version, inverse_version, payload_type, payload_length) != (0x02, 0xFD, 0x0004, 33):
+        raise DoipError("Discovery response was not a vehicle-identification response")
+    logical_address = int.from_bytes(response[25:27], "big")
+    return peer[0], logical_address
+
+
+def run_demo(port, tester_address, ecu_address, timeout, host="127.0.0.1"):
+    with DoipClient(port, tester_address, ecu_address, timeout, host) as client:
         client.activate_routing()
         print(
             f"Routing activation succeeded: tester 0x{tester_address:04X}, "
@@ -256,7 +286,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     demo_parser = commands.add_parser("demo", help="run the local simulator smoke test")
-    demo_parser.add_argument("--port", type=parse_port, default=13400, help="local DoIP TCP port")
+    demo_parser.add_argument("--host", default="127.0.0.1", help="DoIP server IPv4 address")
+    demo_parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="learn the server IP and logical address from a vehicle announcement",
+    )
+    demo_parser.add_argument(
+        "--broadcast",
+        help="IPv4 destination for the discovery request (requires --discover)",
+    )
+    demo_parser.add_argument("--port", type=parse_port, default=13400, help="DoIP TCP and UDP port")
+    discover_parser = commands.add_parser(
+        "discover", help="send a vehicle-identification request and print the response"
+    )
+    discover_parser.add_argument("--broadcast", required=True, help="IPv4 discovery destination")
+    discover_parser.add_argument("--port", type=parse_port, default=13400, help="DoIP UDP port")
+    discover_parser.add_argument(
+        "--timeout", type=float, default=3.0, help="socket timeout in seconds"
+    )
     demo_parser.add_argument(
         "--tester-address",
         type=parse_address,
@@ -275,9 +323,26 @@ def main():
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+    if args.command == "demo" and args.broadcast and not args.discover:
+        parser.error("--broadcast is only used with --discover")
+    if args.command == "demo" and args.discover and not args.broadcast:
+        parser.error("demo --discover requires --broadcast")
 
     try:
-        run_demo(args.port, args.tester_address, args.ecu_address, args.timeout)
+        if args.command == "discover":
+            host, logical_address = discover_vehicle(args.broadcast, args.port, args.timeout)
+            print(f"Discovered ECU at {host}:{args.port}")
+            print(f"Logical address: 0x{logical_address:04X}")
+            return 0
+
+        host = args.host
+        ecu_address = args.ecu_address
+        if args.discover:
+            host, ecu_address = discover_vehicle(args.broadcast, args.port, args.timeout)
+            print(
+                f"Discovered ECU at {host}:{args.port}, logical address 0x{ecu_address:04X}"
+            )
+        run_demo(args.port, args.tester_address, ecu_address, args.timeout, host)
     except DoipError as error:
         print(f"DoIP tester failed: {error}", file=sys.stderr)
         return 1

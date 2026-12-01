@@ -30,6 +30,7 @@ class DoipTesterIntegration(unittest.TestCase):
     output_queue = None
     output_reader = None
     tcp_port = None
+    udp_port = None
 
     @classmethod
     def setUpClass(cls):
@@ -76,6 +77,7 @@ class DoipTesterIntegration(unittest.TestCase):
                 cls.server_output.append(line)
                 match = listening_pattern.search(line)
                 if match:
+                    cls.udp_port = int(match.group(1))
                     cls.tcp_port = int(match.group(2))
                     return
             raise RuntimeError("Timed out waiting for the DoIP server to start")
@@ -108,6 +110,49 @@ class DoipTesterIntegration(unittest.TestCase):
                 cls.server_process.wait(timeout=5.0)
         if cls.output_reader is not None:
             cls.output_reader.join(timeout=1.0)
+
+    def test_discover_reports_vam_source_and_logical_address(self):
+        host, logical_address = doip_tester.discover_vehicle(
+            "127.0.0.1", self.udp_port, 3.0
+        )
+        self.assertEqual(host, "127.0.0.1")
+        self.assertEqual(logical_address, 0x1001)
+
+    def test_demo_host_flag_connects(self):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(TESTER_SCRIPT),
+                "demo",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(self.tcp_port),
+            ],
+            cwd=REPOSITORY_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"Tester failed:\n{result.stdout}\n{result.stderr}",
+        )
+        self.assertIn("Routing activation succeeded", result.stdout)
+
+    def test_discover_requires_broadcast(self):
+        result = subprocess.run(
+            [sys.executable, str(TESTER_SCRIPT), "demo", "--discover"],
+            cwd=REPOSITORY_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--broadcast", result.stderr)
 
     def test_local_demo_completes_and_verifies_did_write(self):
         result = subprocess.run(

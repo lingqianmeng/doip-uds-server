@@ -155,6 +155,56 @@ TEST(UdpListener, SendToRejectsInvalidDestinationAddress) {
     EXPECT_THROW(listener.send_to("not-an-ip-address", 13400, {}), std::invalid_argument);
 }
 
+TEST(UdpListener, SendUsesConfiguredSourceAddress) {
+    const TestSocket receiver = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ASSERT_NE(receiver, kInvalidTestSocket);
+    sockaddr_in receive_address{};
+    receive_address.sin_family = AF_INET;
+    receive_address.sin_port = htons(0);
+    ASSERT_EQ(inet_pton(AF_INET, "127.0.0.1", &receive_address.sin_addr), 1);
+    ASSERT_EQ(::bind(receiver, reinterpret_cast<sockaddr*>(&receive_address), sizeof(receive_address)),
+              0);
+#ifdef _WIN32
+    int address_size = sizeof(receive_address);
+#else
+    socklen_t address_size = sizeof(receive_address);
+#endif
+    ASSERT_EQ(getsockname(receiver, reinterpret_cast<sockaddr*>(&receive_address), &address_size), 0);
+
+    doip_uds::UdpListener sender("0.0.0.0", 0, "127.0.0.1");
+    ASSERT_NO_THROW(sender.send_to("127.0.0.1", ntohs(receive_address.sin_port), {0x11, 0x22}));
+
+    std::uint8_t payload[8]{};
+    sockaddr_in sender_address{};
+#ifdef _WIN32
+    int sender_size = sizeof(sender_address);
+#else
+    socklen_t sender_size = sizeof(sender_address);
+#endif
+#ifdef _WIN32
+    const int received = recvfrom(receiver,
+                                  reinterpret_cast<char*>(payload),
+                                  sizeof(payload),
+                                  0,
+                                  reinterpret_cast<sockaddr*>(&sender_address),
+                                  &sender_size);
+#else
+    const auto received = recvfrom(receiver,
+                                   payload,
+                                   sizeof(payload),
+                                   0,
+                                   reinterpret_cast<sockaddr*>(&sender_address),
+                                   &sender_size);
+#endif
+    close_test_socket(receiver);
+    ASSERT_EQ(received, 2);
+    char source[INET_ADDRSTRLEN]{};
+    ASSERT_NE(inet_ntop(AF_INET, &sender_address.sin_addr, source, sizeof(source)), nullptr);
+    EXPECT_EQ(std::string(source), "127.0.0.1");
+    EXPECT_EQ(payload[0], 0x11);
+    EXPECT_EQ(payload[1], 0x22);
+}
+
 TEST(UdpListener, SendsLimitedBroadcastDatagram) {
     doip_uds::UdpListener listener("0.0.0.0", 0);
 

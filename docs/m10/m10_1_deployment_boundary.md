@@ -76,17 +76,19 @@ Deployment must pass an explicit configuration path; choose a bind address and
 firewall appropriate to the isolated test network. Do not run both deployment
 variants on the same address and ports at once.
 
-For Linux Docker, first exercise host networking so discovery uses the host
-network interfaces. Also try bridge networking with TCP and UDP port mappings.
-Port publishing can support TCP and unicast UDP, but does not guarantee that
-LAN broadcasts reach the container or that its startup broadcasts reach the
-LAN. Check discovery from another machine and document observed platform and
-network limitations rather than claiming bridge broadcast support.
-The server sends startup announcements to `255.255.255.255:13400` and replies
-to valid vehicle-identification requests. A refused broadcast or response send
-is logged and is not a startup failure. Test announcements and request/reply
-separately. An isolated CI unicast check is useful, but is not evidence that
-broadcast discovery works across a LAN.
+The container procedure is two containers on one user-defined Docker network,
+run from native Linux or from Ubuntu on WSL2. `bind_address` and
+`broadcast_address` in the ECU configuration select the server IP and the
+startup announcement destination. The server container is started with
+`--ip` equal to `bind_address`. The tester container sends a
+vehicle-identification request to `broadcast_address`, reads the server IP
+from the UDP source address, and opens TCP to that IP. The announcement
+payload has no IP field. The [M10.3 Docker demo](demo_m10_3_docker.md)
+records the commands, the bridge capture, and the platform limits.
+A refused broadcast or response send is logged and is not a startup failure.
+Publishing a host port is not how this setup discovers the server. An
+isolated CI loopback check is useful, but is not this two-container run and
+is not evidence that discovery works across a LAN.
 
 The server handles both `SIGINT` and `SIGTERM`; graceful `SIGTERM` shutdown
 is covered by the M10.3 Linux test and Docker smoke test. M10.2 should verify
@@ -100,13 +102,15 @@ that `systemd` stop uses the same graceful shutdown behavior.
   and verify configuration upgrade/removal behavior. Verify the chosen target
   architecture on suitable hardware or runners; report which architectures
   were not tested rather than treating an AMD64 build as ARM64 verification.
-- Run the existing loopback-only Python tester against each locally reachable
-  deployment for TCP diagnostics. Check UDP discovery separately, including a
-  real LAN peer for broadcast behavior; the Python tester does not test UDP.
+- Run the Python tester against each locally reachable deployment for TCP
+  diagnostics. On the container network it discovers the server first. Check
+  UDP discovery separately, including a real LAN peer for broadcast behavior
+  beyond the container subnet.
   Verify clean shutdown and port release for both variants.
-- The Docker CI smoke test should verify non-root execution, loopback TCP
-  diagnostics, UDP unicast request/reply, and clean SIGTERM shutdown. It does
-  not replace ARM64, systemd, or LAN broadcast checks.
+- The Docker CI smoke test verifies non-root execution, loopback TCP
+  diagnostics, UDP unicast request/reply, and clean SIGTERM shutdown against
+  the default bind address. It does not replace the two-container subnet
+  demo, ARM64, systemd, or LAN broadcast checks.
 - Run CodeQL for C++ and Python on pushes, pull requests, and a weekly
   schedule, using a manual CMake build for C++. Run Trivy against repository
   files and the image; fail for fixable HIGH and CRITICAL findings. Upload
@@ -128,13 +132,15 @@ provide compatible logical-address options.
 | Build | CMake/CTest passes; the `.deb` and image build for the tested architecture. |
 | Native lifecycle | A fresh install does not start or enable the service; an explicit start runs as the dedicated non-root user and diagnostics succeed. Stop releases the ports. |
 | Native upgrade/removal | A locally edited config survives upgrade and normal removal; purge removes the package-managed config. The upgrade does not start or enable a service that was stopped or disabled. |
-| Container lifecycle | The default image starts as non-root, diagnostics succeed, and stop terminates gracefully without a forced kill and releases published ports. |
+| Container lifecycle | The default image starts as non-root on the configured bind address, the tester container completes discovery and diagnostics, and stop terminates gracefully without a forced kill. |
 | Configuration | Both deployments load an explicitly selected custom config after restart; missing or invalid config causes a visible startup failure. |
-| UDP | Verify a vehicle-identification request and response for each deployment; capture startup announcements and test LAN broadcast discovery from a separate peer for native and host networking. Record bridge behavior separately. |
+| UDP | Verify a vehicle-identification request and response for each deployment. For the container, capture startup announcements on the user-defined bridge and complete subnet-broadcast discovery from the tester container. A separate LAN peer is still required for native and host-network broadcast checks. |
 | CI and security | CI builds and smoke-tests both artifacts, CodeQL runs for both languages, and Trivy reports and gates findings according to the policy above. SARIF upload is attempted where supported. |
 
-Use the existing loopback-only tester on the deployment host for TCP; a remote
-machine cannot use it to test the Pi over the network without changing the
-tester. A LAN peer is still needed for the separate broadcast checks. If
+For the container, the tester container discovers the server as described in
+the M10.3 demo. On the same computer as a native service, the tester's
+default target is `127.0.0.1`. Reaching a Pi from another machine uses
+`--host` or `--discover`. A LAN peer is still needed for the separate
+broadcast checks. If
 target hardware, `systemd`, or GitHub code scanning is unavailable, record
 the corresponding checks as outstanding rather than reporting them as passed.

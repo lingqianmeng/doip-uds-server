@@ -40,6 +40,14 @@ reference, in particular Table 39 (logical-address ranges) and Table 40
 (invalidity values). The validation is specific to that edition and is not a
 claim of complete ISO conformance.
 
+`bind_address` and `broadcast_address` are optional strings. When they are
+omitted, the server binds `0.0.0.0` and sends startup announcements to
+`255.255.255.255`. `bind_address` is `0.0.0.0` or a unicast IPv4 address.
+`broadcast_address` is the announcement destination, such as
+`255.255.255.255` or a subnet broadcast. The announcement payload still has
+no IP field. The [M10.3 Docker demo](../m10/demo_m10_3_docker.md) uses these
+fields for the two-container subnet.
+
 ## Loading and errors
 
 The public API is declared in `include/doip_uds/ecu_identity.hpp`:

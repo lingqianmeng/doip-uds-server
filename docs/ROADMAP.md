@@ -36,7 +36,7 @@ guides, demos, and the PRs behind them, see the
 - [ ] M10 native and Docker deployment, CodeQL, Trivy. See the [M10 container and security plan](m10/m10_container_security_plan.md).
   - [x] **M10.1 — Define the deployment boundary:** describe native `.deb`/`systemd` and Docker deployment, networking, security scanning, and verification. See the [M10.1 deployment boundary](m10/m10_1_deployment_boundary.md).
   - [ ] **M10.2 — Native Debian deployment:** package the server as a `.deb` with a `systemd` service, reuse the graceful `SIGTERM` shutdown added in M10.3 for `systemd` stop, and verify package/service lifecycle on the [M5Stack CoreMP135](https://docs.m5stack.com/en/core/CoreMP135).
-  - [x] **M10.3 — Docker deployment:** build a non-root runtime image, test TCP/UDP behavior and SIGTERM shutdown, and document host/bridge networking. See the [M10.3 Docker demo](m10/demo_m10_3_docker.md).
+  - [x] **M10.3 — Docker deployment:** build a non-root runtime image, test TCP/UDP behavior and SIGTERM shutdown, and document the two-container user-defined subnet. See the [M10.3 Docker demo](m10/demo_m10_3_docker.md).
   - [ ] **M10.4 — Security scanning and documentation:** CodeQL and Trivy are implemented with downloadable SARIF reports. The [M10.4 security scanning guide](m10/m10_4_security_scanning.md) explains what each tool checks and how to read the results. Final release documentation remains open until M10.2 is complete.
 
 M3 completed the UDP vehicle-identification flow, from independently tested

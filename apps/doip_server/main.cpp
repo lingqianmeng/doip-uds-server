@@ -36,6 +36,7 @@ struct ServerOptions {
     std::uint16_t udp_port{doip_uds::kDoipUdpPort};
     bool show_help{};
     bool config_path_set{};
+    bool bind_address_set{};
 };
 
 void handle_interrupt(int) {
@@ -74,6 +75,7 @@ ServerOptions parse_server_options(int argc, char* argv[]) {
             options.config_path_set = true;
         } else if (argument == "--bind-address") {
             options.bind_address = next_value();
+            options.bind_address_set = true;
         } else if (argument == "--tcp-port") {
             options.tcp_port = parse_port(next_value(), "--tcp-port");
         } else if (argument == "--udp-port") {
@@ -94,7 +96,9 @@ ServerOptions parse_server_options(int argc, char* argv[]) {
 void print_usage(std::ostream& output) {
     output << "Usage: doip_server [config-path | --config PATH] [--bind-address ADDRESS] "
               "[--tcp-port PORT] [--udp-port PORT]\n"
-              "Ports may be 0 to let the operating system choose an available port.\n";
+              "bind_address and broadcast_address in the ECU configuration select the server\n"
+              "IP and the startup announcement destination. --bind-address overrides the\n"
+              "configured bind address. Ports may be 0 to let the operating system choose.\n";
 }
 
 struct TcpClientSession {
@@ -326,8 +330,19 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    if (!options.bind_address_set) {
+        options.bind_address = identity.bind_address;
+    }
+    // A unicast bind address is the server IP. TCP listens on it. UDP stays on
+    // the wildcard address so subnet and limited broadcasts are delivered, and
+    // each outgoing datagram uses the configured IP as its source. The VAM
+    // payload has no IP field; the tester reads that UDP source address.
+    const bool pin_udp_source = options.bind_address != "0.0.0.0";
+
     try {
-        doip_uds::UdpListener listener(options.bind_address, options.udp_port);
+        doip_uds::UdpListener listener(pin_udp_source ? "0.0.0.0" : options.bind_address,
+                                       options.udp_port,
+                                       pin_udp_source ? options.bind_address : "");
         doip_uds::TcpListener tcp_listener(options.bind_address, options.tcp_port);
         std::signal(SIGINT, handle_interrupt);
         std::signal(SIGTERM, handle_interrupt);
@@ -335,6 +350,9 @@ int main(int argc, char* argv[]) {
                   << "Listening for DoIP vehicle-identification requests on UDP port "
                   << listener.port() << " and TCP connections on port " << tcp_listener.port()
                   << ". Press Ctrl+C to stop.\n"
+                  << "ECU network bind " << options.bind_address
+                  << ", announcements to " << identity.broadcast_address << ':'
+                  << listener.port() << ".\n"
                   << std::flush;
         // Announcement sends are best effort and do not stop the server.
         doip_uds::send_startup_vehicle_announcements(listener, identity);

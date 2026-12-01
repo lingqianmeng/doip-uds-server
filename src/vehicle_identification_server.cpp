@@ -72,13 +72,16 @@ bool udp_send_failure_is_fatal(const std::system_error& error) {
 
 void send_startup_vehicle_announcements(UdpTransport& transport, const EcuIdentity& identity) {
     const auto announcement = make_vehicle_identification_response_datagram(identity);
+    const std::string& destination = identity.broadcast_address.empty()
+                                         ? std::string(kIpv4LimitedBroadcastAddress)
+                                         : identity.broadcast_address;
     std::this_thread::sleep_for(initial_announcement_delay());
 
     for (std::uint16_t index = 0; index < kAnnouncementCount; ++index) {
         try {
-            transport.send_to(kIpv4LimitedBroadcastAddress, kDoipUdpPort, announcement);
+            transport.send_to(destination, kDoipUdpPort, announcement);
             std::cout << "[VAM startup] Sent " << (index + 1) << '/' << kAnnouncementCount
-                      << " to " << kIpv4LimitedBroadcastAddress << ':' << kDoipUdpPort
+                      << " to " << destination << ':' << kDoipUdpPort
                       << " VIN=" << vin_string(identity) << std::endl;
         } catch (const std::exception& error) {
             std::cout << "[VAM startup] Warning: announcement " << (index + 1) << '/'

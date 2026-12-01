@@ -5,8 +5,10 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -65,8 +67,11 @@ struct UdpListener::Impl {
     SocketHandle socket{kInvalidSocket};
     std::uint16_t bound_port{};
     std::atomic<bool> stopped{false};
+    bool pin_source{false};
+    in_addr source_address{};
 #ifdef _WIN32
     bool winsock_started{false};
+    LPFN_WSASENDMSG send_message{nullptr};
 #endif
 
     ~Impl() {
@@ -78,7 +83,9 @@ struct UdpListener::Impl {
 #endif
     }
 
-    void open(const std::string& bind_address, std::uint16_t requested_port) {
+    void open(const std::string& bind_address,
+              std::uint16_t requested_port,
+              const std::string& source_address_text) {
 #ifdef _WIN32
         WSADATA data{};
         const int startup_result = WSAStartup(MAKEWORD(2, 2), &data);
@@ -109,6 +116,45 @@ struct UdpListener::Impl {
                        static_cast<socklen_t>(sizeof(broadcast_enabled))) != 0) {
 #endif
             throw_socket_error("setsockopt(SO_BROADCAST)", last_socket_error());
+        }
+
+        if (!source_address_text.empty() && source_address_text != "0.0.0.0") {
+            if (inet_pton(AF_INET, source_address_text.c_str(), &source_address) != 1) {
+                throw std::invalid_argument("source address must be a valid IPv4 address");
+            }
+            pin_source = true;
+#ifdef _WIN32
+            const DWORD packet_info = 1;
+            if (setsockopt(socket,
+                           IPPROTO_IP,
+                           IP_PKTINFO,
+                           reinterpret_cast<const char*>(&packet_info),
+                           sizeof(packet_info)) != 0) {
+                throw_socket_error("setsockopt(IP_PKTINFO)", last_socket_error());
+            }
+            GUID send_message_id = WSAID_WSASENDMSG;
+            DWORD ioctl_bytes = 0;
+            if (WSAIoctl(socket,
+                         SIO_GET_EXTENSION_FUNCTION_POINTER,
+                         &send_message_id,
+                         sizeof(send_message_id),
+                         &send_message,
+                         sizeof(send_message),
+                         &ioctl_bytes,
+                         nullptr,
+                         nullptr) != 0) {
+                throw_socket_error("WSAIoctl(WSASendMsg)", last_socket_error());
+            }
+#else
+            const int packet_info = 1;
+            if (setsockopt(socket,
+                           IPPROTO_IP,
+                           IP_PKTINFO,
+                           &packet_info,
+                           static_cast<socklen_t>(sizeof(packet_info))) != 0) {
+                throw_socket_error("setsockopt(IP_PKTINFO)", last_socket_error());
+            }
+#endif
         }
 
         sockaddr_in address{};
@@ -233,6 +279,11 @@ struct UdpListener::Impl {
             throw std::invalid_argument("destination address must be a valid IPv4 address");
         }
 
+        if (pin_source) {
+            send_from_source(destination, payload);
+            return;
+        }
+
 #ifdef _WIN32
         const int sent = ::sendto(socket,
                                   reinterpret_cast<const char*>(payload.data()),
@@ -252,11 +303,68 @@ struct UdpListener::Impl {
             throw_socket_error("sendto", last_socket_error());
         }
     }
+
+    void send_from_source(const sockaddr_in& destination,
+                          const std::vector<std::uint8_t>& payload) {
+#ifdef _WIN32
+        WSABUF buffer{};
+        buffer.buf = reinterpret_cast<char*>(const_cast<std::uint8_t*>(payload.data()));
+        buffer.len = static_cast<ULONG>(payload.size());
+        alignas(WSACMSGHDR) char control[WSA_CMSG_SPACE(sizeof(in_pktinfo))];
+        std::memset(control, 0, sizeof(control));
+        WSAMSG message{};
+        message.name = reinterpret_cast<sockaddr*>(const_cast<sockaddr_in*>(&destination));
+        message.namelen = sizeof(destination);
+        message.lpBuffers = &buffer;
+        message.dwBufferCount = 1;
+        message.Control.buf = control;
+        message.Control.len = sizeof(control);
+        WSACMSGHDR* header = WSA_CMSG_FIRSTHDR(&message);
+        header->cmsg_level = IPPROTO_IP;
+        header->cmsg_type = IP_PKTINFO;
+        header->cmsg_len = WSA_CMSG_LEN(sizeof(in_pktinfo));
+        auto* info = reinterpret_cast<in_pktinfo*>(WSA_CMSG_DATA(header));
+        std::memset(info, 0, sizeof(*info));
+        info->ipi_addr = source_address;
+        message.Control.len = WSA_CMSG_SPACE(sizeof(in_pktinfo));
+        DWORD sent = 0;
+        if (send_message(socket, &message, 0, &sent, nullptr, nullptr) != 0 ||
+            sent != payload.size()) {
+            throw_socket_error("WSASendMsg", last_socket_error());
+        }
+#else
+        iovec io{};
+        io.iov_base = const_cast<std::uint8_t*>(payload.data());
+        io.iov_len = payload.size();
+        alignas(cmsghdr) char control[CMSG_SPACE(sizeof(in_pktinfo))];
+        std::memset(control, 0, sizeof(control));
+        msghdr message{};
+        message.msg_name = const_cast<sockaddr_in*>(&destination);
+        message.msg_namelen = sizeof(destination);
+        message.msg_iov = &io;
+        message.msg_iovlen = 1;
+        message.msg_control = control;
+        message.msg_controllen = sizeof(control);
+        cmsghdr* header = CMSG_FIRSTHDR(&message);
+        header->cmsg_level = IPPROTO_IP;
+        header->cmsg_type = IP_PKTINFO;
+        header->cmsg_len = CMSG_LEN(sizeof(in_pktinfo));
+        auto* info = reinterpret_cast<in_pktinfo*>(CMSG_DATA(header));
+        std::memset(info, 0, sizeof(*info));
+        info->ipi_spec_dst = source_address;
+        const auto sent = ::sendmsg(socket, &message, 0);
+        if (sent < 0 || static_cast<std::size_t>(sent) != payload.size()) {
+            throw_socket_error("sendmsg", last_socket_error());
+        }
+#endif
+    }
 };
 
-UdpListener::UdpListener(const std::string& bind_address, std::uint16_t port)
+UdpListener::UdpListener(const std::string& bind_address,
+                           std::uint16_t port,
+                           const std::string& source_address)
     : impl_(std::make_unique<Impl>()) {
-    impl_->open(bind_address, port);
+    impl_->open(bind_address, port, source_address);
 }
 
 UdpListener::~UdpListener() = default;
