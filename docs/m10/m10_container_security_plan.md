@@ -123,6 +123,9 @@ failure.
 native deployment documentation depends on M10.2, and final release
 documentation remains open.
 
+See the [M10.4 security scanning guide](m10_4_security_scanning.md) for what
+each tool checks, examples of findings, and where to download the reports.
+
 - Add a CodeQL workflow for C++ and Python on pushes, pull requests, and a
   weekly schedule. Use a manual CMake build for C++ and minimal workflow
   permissions.

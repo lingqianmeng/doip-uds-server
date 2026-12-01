@@ -4,7 +4,7 @@
 
 A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), with Raspberry Pi as a target platform.
 
-> **Current status:** M3.5 UDP discovery, M4.1–M4.5 TCP transport and diagnostic flow, M5.1–M5.2 UDS SessionControl, TesterPresent, and simulated ECUReset, M6.1–M6.2 UDS DataIdentifier services, M7.1–M7.2 UDS DTC services, M8.1–M8.2 simulator SecurityAccess, and M9 Python tester/integration tests are implemented. M10.1 defined the deployment boundary, and M10.3 Docker deployment is done for `amd64`; M10.2 native Debian packaging and M10.4 security scanning are upcoming. The server handles UDP discovery on port 13400 and accepts multiple concurrent TCP clients, with a local 16 MiB per-frame payload limit.
+> **Current status:** M3.5 UDP discovery, M4.1–M4.5 TCP transport and diagnostic flow, M5.1–M5.2 UDS SessionControl, TesterPresent, and simulated ECUReset, M6.1–M6.2 UDS DataIdentifier services, M7.1–M7.2 UDS DTC services, M8.1–M8.2 simulator SecurityAccess, and M9 Python tester/integration tests are implemented. M10.1 defined the deployment boundary, M10.3 Docker deployment is done for `amd64`, and M10.4 security scans are in place. M10.2 native Debian packaging and final release documentation remain open. The server handles UDP discovery on port 13400 and accepts multiple concurrent TCP clients, with a local 16 MiB per-frame payload limit.
 
 ## Project layout
 
@@ -208,7 +208,7 @@ Implement protocol logic in the core library, keeping the executable entry point
   - [x] **M10.1 — Define the deployment boundary:** describe native `.deb`/`systemd` and Docker deployment, networking, security scanning, and verification. See the [M10.1 deployment boundary](docs/m10/m10_1_deployment_boundary.md).
   - [ ] **M10.2 — Native Debian deployment:** package the server as a `.deb` with a `systemd` service, reuse the graceful `SIGTERM` shutdown added in M10.3 for `systemd` stop, and verify package/service lifecycle on the [M5Stack CoreMP135](https://docs.m5stack.com/en/core/CoreMP135).
   - [x] **M10.3 — Docker deployment:** build a non-root runtime image, test TCP/UDP behavior and SIGTERM shutdown, and document host/bridge networking. See the [M10.3 Docker demo](docs/m10/demo_m10_3_docker.md).
-  - [ ] **M10.4 — Security scanning and documentation:** add CodeQL and Trivy workflows, deployment guides/demos, and final README/roadmap links. CodeQL and Trivy workflows are implemented, including per-run downloadable SARIF artifacts; final deployment documentation remains open until M10.2 is complete.
+  - [ ] **M10.4 — Security scanning and documentation:** CodeQL and Trivy are implemented with downloadable SARIF reports. The [M10.4 security scanning guide](docs/m10/m10_4_security_scanning.md) explains what each tool checks and how to read the results. Final release documentation remains open until M10.2 is complete.
 
 M3 completed the UDP vehicle-identification flow, from independently tested
 payload and configuration components to end-to-end discovery. M4.1–M4.5 are
@@ -222,4 +222,6 @@ M7.1 defined the symbolic DTC boundary; M7.2 implemented status-filtered
 demo. M8.1 defined the simulator-only SecurityAccess boundary; M8.2 implements
 `0x27` and uses its per-connection authorization to guard DID writes. M9 adds a
 loopback-only Python tester and launches it against an isolated server process
-in CTest. M10.1 defines the deployment boundary and M10.3 completes Docker deployment for amd64; M10.2 and M10.4 remain upcoming.
+in CTest. M10.1 defines the deployment boundary and M10.3 completes Docker
+deployment for `amd64`. M10.4 security scans are in place; M10.2 native
+deployment and final release documentation remain open.
