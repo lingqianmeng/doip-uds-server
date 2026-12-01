@@ -1,10 +1,11 @@
 # Roadmap and documentation map
 
-This index connects implemented roadmap steps to their detailed guides and
-records which merged pull requests introduced or later updated those guides.
+This index connects steps from the [project roadmap](ROADMAP.md) to their
+detailed guides and records which merged pull requests introduced or later
+updated those guides.
 It is a map of the current documentation, not a promise that every PR has a
 separate document. This file is the index and stays at the top of `docs/`.
-Every other file under `docs/` is linked from the tables below.
+The milestone guides and demos are linked from the tables below.
 
 Each milestone has its own folder, `docs/m<major>/`; for example, `docs/m4/`
 holds every M4.1–M4.5 guide and demo. M1 has no folder because the README is
@@ -22,7 +23,7 @@ For milestones without a minor number, omit that segment (for example,
 
 | Roadmap step | Guide | Documentation history |
 |---|---|---|
-| M1 — Project setup and CI | `README.md` | Initial project setup and build instructions were introduced in PR #1. No separate M1 guide. |
+| M1 — Project setup and CI | [README.md](../README.md) | Initial project setup and build instructions were introduced in PR #1. No separate M1 guide. |
 | M2 — DoIP generic-header codec | [m2_doip_header_codec](m2/m2_doip_header_codec.md) | Guide added in PR #4 after implementation PR #3. |
 | M3.1 — Vehicle-identification payload codec | [m3_1_vehicle_identification_codec](m3/m3_1_vehicle_identification_codec.md) | Guide added with implementation PR #6; standards alignment and guide updates followed in PR #7. |
 | M3.2 — ECU identity configuration | [m3_2_ecu_identity_configuration](m3/m3_2_ecu_identity_configuration.md) | Guide added with implementation PR #8. PRs #31 and #32 note the `dids` and `dtcs` configuration fields that M6 and M7 load. |
@@ -42,16 +43,14 @@ For milestones without a minor number, omit that segment (for example,
 | M10.1 — Deployment boundary | [m10_1_deployment_boundary](m10/m10_1_deployment_boundary.md) | Guide added in PR #39. Defines the native package, container, networking, security, and verification scope. PR #43 records that a refused broadcast is logged and is not a startup failure. Package and security-scan work remain in M10.2 and M10.4. |
 | M10.3 — Docker deployment | [demo_m10_3_docker](m10/demo_m10_3_docker.md) and [m10_container_security_plan](m10/m10_container_security_plan.md) | Done for `amd64`. PR #41 adds the image and the loopback demo. PR #44 added the Linux and WSL2 run, check, lifecycle, and networking steps, and PR #45 merged them into that demo. PR #43 records the non-fatal startup-broadcast warning. The plan, added in PR #38, also tracks open M10.2 and M10.4 work. Raspberry Pi `arm64` and target-hardware LAN broadcast checks remain follow-ups. |
 
-The M3 breakdown itself was recorded in the README in PR #5. The detailed
-guides explain the implementation and tests for individual features; the
-README remains the top-level overview and setup guide.
+The M3 breakdown was first recorded in the README in PR #5 and now lives in
+the [project roadmap](ROADMAP.md). The README remains the top-level overview
+and setup guide.
 
 ## Upcoming roadmap steps
 
-README status matches this map: M1–M9, M10.1, and M10.3 are done. The parent
-M10 item stays open. M10.2 is upcoming and M10.4 is in progress; both are
-tracked in the
-[M10 container and security plan](m10/m10_container_security_plan.md).
+M10 remains open: M10.2 is upcoming and M10.4 is in progress. Both are tracked
+in the [M10 container and security plan](m10/m10_container_security_plan.md).
 
 | Roadmap step | Guide | Status |
 |---|---|---|
