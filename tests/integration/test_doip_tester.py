@@ -3,8 +3,10 @@
 
 import argparse
 import importlib.util
+import os
 import queue
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -200,6 +202,171 @@ class DoipTesterIntegration(unittest.TestCase):
                 client.diagnostic(key_request),
                 bytes.fromhex("67 12"),
             )
+
+
+class DoipClientCloseTest(unittest.TestCase):
+    def _accepted_pair(self, timeout):
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.settimeout(5.0)
+        client = doip_tester.DoipClient(
+            listener.getsockname()[1],
+            tester_address=0x0E00,
+            ecu_address=0x1001,
+            timeout=timeout,
+        )
+        try:
+            client.__enter__()
+            peer, _address = listener.accept()
+        except BaseException:
+            listener.close()
+            if client.connection is not None:
+                client.__exit__(None, None, None)
+            raise
+        listener.close()
+        return client, peer
+
+    def test_exit_waits_for_the_peer_fin(self):
+        client, peer = self._accepted_pair(3.0)
+        peer_closed = threading.Event()
+
+        def close_after_client_fin():
+            try:
+                while peer.recv(4096):
+                    pass
+                time.sleep(0.4)
+                peer.close()
+            finally:
+                peer_closed.set()
+
+        worker = threading.Thread(target=close_after_client_fin, daemon=True)
+        worker.start()
+        started = time.monotonic()
+        client.__exit__(None, None, None)
+        elapsed = time.monotonic() - started
+        self.assertTrue(peer_closed.wait(1.0))
+        worker.join(1.0)
+        self.assertGreaterEqual(elapsed, 0.3)
+        self.assertLess(elapsed, 2.0)
+        self.assertIsNone(client.connection)
+
+    def test_exit_returns_on_timeout_when_the_peer_does_not_fin(self):
+        client, peer = self._accepted_pair(0.4)
+        fd = client.connection.fileno()
+        try:
+            started = time.monotonic()
+            client.__exit__(None, None, None)
+            elapsed = time.monotonic() - started
+        finally:
+            peer.close()
+        self.assertGreaterEqual(elapsed, 0.3)
+        self.assertLess(elapsed, 2.0)
+        self.assertIsNone(client.connection)
+        with self.assertRaises(OSError):
+            os.fstat(fd)
+
+    def test_exit_reads_bytes_sent_before_the_peer_fin(self):
+        client, peer = self._accepted_pair(2.0)
+
+        def send_then_close():
+            while peer.recv(4096):
+                pass
+            peer.sendall(b"trailing")
+            peer.close()
+
+        worker = threading.Thread(target=send_then_close, daemon=True)
+        worker.start()
+        started = time.monotonic()
+        client.__exit__(None, None, None)
+        elapsed = time.monotonic() - started
+        worker.join(1.0)
+        self.assertFalse(worker.is_alive())
+        self.assertLess(elapsed, 1.5)
+        self.assertIsNone(client.connection)
+
+    def test_exit_closes_socket_when_the_wait_times_out(self):
+        client = doip_tester.DoipClient(1, 0x0E00, 0x1001, timeout=0.2)
+        events = []
+
+        class _Socket:
+            def settimeout(self, timeout):
+                events.append(("timeout", timeout))
+
+            def shutdown(self, how):
+                events.append(("shutdown", how))
+
+            def recv(self, _size):
+                events.append("recv")
+                raise socket.timeout("timed out")
+
+            def close(self):
+                events.append("close")
+
+        client.connection = _Socket()
+        client.__exit__(None, None, None)
+        self.assertEqual(
+            events,
+            [("timeout", 0.2), ("shutdown", socket.SHUT_WR), "recv", "close"],
+        )
+        self.assertIsNone(client.connection)
+
+    def test_exit_closes_socket_when_shutdown_fails(self):
+        client = doip_tester.DoipClient(1, 0x0E00, 0x1001, timeout=0.2)
+        events = []
+
+        class _Socket:
+            def settimeout(self, _timeout):
+                events.append("timeout")
+
+            def shutdown(self, _how):
+                raise OSError("connection reset")
+
+            def recv(self, _size):
+                events.append("recv")
+
+            def close(self):
+                events.append("close")
+
+        client.connection = _Socket()
+        client.__exit__(None, None, None)
+        self.assertEqual(events, ["timeout", "close"])
+        self.assertIsNone(client.connection)
+
+    def test_exit_does_not_replace_the_demo_exception(self):
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.settimeout(5.0)
+        client = doip_tester.DoipClient(
+            listener.getsockname()[1],
+            tester_address=0x0E00,
+            ecu_address=0x1001,
+            timeout=2.0,
+        )
+
+        def close_after_client_fin():
+            peer, _address = listener.accept()
+            listener.close()
+            try:
+                while peer.recv(4096):
+                    pass
+            finally:
+                peer.close()
+
+        worker = threading.Thread(target=close_after_client_fin, daemon=True)
+        worker.start()
+        with self.assertRaises(RuntimeError):
+            with client:
+                raise RuntimeError("demo failed")
+        worker.join(2.0)
+        self.assertFalse(worker.is_alive())
+        self.assertIsNone(client.connection)
+
+    def test_exit_without_a_connection_does_nothing(self):
+        client = doip_tester.DoipClient(1, 0x0E00, 0x1001, timeout=0.2)
+        client.__exit__(None, None, None)
+        self.assertIsNone(client.connection)
 
 
 def main():

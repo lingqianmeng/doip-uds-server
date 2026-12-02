@@ -53,9 +53,33 @@ class DoipClient:
         return self
 
     def __exit__(self, _exception_type, _exception, _traceback):
-        if self.connection is not None:
-            self.connection.close()
-            self.connection = None
+        connection = self.connection
+        self.connection = None
+        if connection is None:
+            return
+        try:
+            self._wait_for_peer_fin(connection)
+        finally:
+            try:
+                connection.close()
+            except OSError:
+                pass
+
+    def _wait_for_peer_fin(self, connection):
+        """Send our FIN and wait for the peer FIN.
+
+        close() queues our FIN and returns. A ``docker run --rm`` tester then
+        drops its address before the server FIN arrives, so that FIN is never
+        ACKed. recv() returning empty means the peer FIN has arrived and the
+        kernel has ACKed it. The socket timeout bounds the wait.
+        """
+        try:
+            connection.settimeout(self.timeout)
+            connection.shutdown(socket.SHUT_WR)
+            while connection.recv(4096):
+                pass
+        except OSError:
+            return
 
     def _send_frame(self, payload_type, payload):
         if self.connection is None:
