@@ -91,9 +91,6 @@ docker rm doip-uds
 docker network rm doipnet
 ```
 
-The tester prints `Discovered ECU at 169.254.1.10:13400` and then the TCP
-demo, including the VIN and `Configured DTC count: 10`.
-
 ```text
 Discovered ECU at 169.254.1.10:13400, logical address 0x1001
 Routing activation succeeded: tester 0x0E00, ECU 0x1001
