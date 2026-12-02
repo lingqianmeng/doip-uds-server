@@ -17,17 +17,11 @@ a way to view the file.
   below must show up in this shell (`ip link`). Docker Desktop's utility VM
   keeps that bridge somewhere else, so this procedure uses the engine in the
   shell.
-- `sudo` in that shell, for `dumpcap`.
+- `sudo` in that shell, for `dumpcap`. **Packet capture** has the first-time
+  install (`tshark`, or `tcpdump` when that package cannot be installed), how
+  to stop the monitor, and how to open the saved file.
 - Run the commands from the repository root.
 - The image build needs network access. CMake is not required on the host.
-
-Install the capture tools once. `tshark` includes `dumpcap`. If apt asks
-whether non-superusers may capture packets, either answer works with `sudo`.
-
-```sh
-sudo apt-get update
-sudo apt-get install -y tshark
-```
 
 ## Network settings
 
@@ -105,8 +99,54 @@ fi
 
 ## Packet capture
 
-Start the capture before the server container. `$iface` can be DOWN until a
-container attaches; `dumpcap` still records the announcements.
+The monitor is `dumpcap`. It writes the capture file. `tshark` and Wireshark
+only read that file. Wireshark does not need to be running during the demo.
+Opening a saved file on Windows does not need Npcap.
+
+Run the demo in this order. The capture cannot start before the network
+exists.
+
+1. Create `doipnet` and set `$iface` (**Create the network**), in the same
+   shell that will run the monitor. Docker creates the bridge (`br-…`) only
+   when that network exists.
+2. Start the monitor on `$iface` (**Start the monitor** below).
+3. Start the server container (**Start the server**), in another terminal.
+4. Start the tester (**Discover, then open TCP**).
+
+`$iface` can be DOWN until a container attaches; `dumpcap` still records the
+announcements. Leave the monitor terminal running through steps 3 and 4.
+Stop the monitor and read the file after the tester exits. If `$iface` is
+empty in this shell, `dumpcap` prints `There is no interface with that
+adapter index`. Set `$iface` again from **Create the network** before
+starting the monitor. The steps are below.
+
+### Install on WSL or Ubuntu
+
+Install this once on the Ubuntu system that runs the shell, including Ubuntu
+on WSL2. The Ubuntu/Debian package `tshark` provides both `dumpcap` (writes
+the capture) and `tshark` (reads it). `sudo: dumpcap: command not found`
+means that package is not installed yet.
+
+```sh
+sudo apt-get update && sudo apt-get install -y tshark
+```
+
+If apt asks whether non-superusers should be able to capture packets, answer
+**No**. That is the default. The demo runs `dumpcap` and `tcpdump` with
+`sudo`, so the capture works either way. **Yes** would let the normal Ubuntu
+user capture without `sudo`. Debian leaves that disabled by default because
+it lets that account see network traffic. **No** is the better fit on a work
+PC.
+
+`tcpdump` is the alternative when `tshark` cannot be installed. Install the
+`tcpdump` package (`sudo apt-get install -y tcpdump`) and use its command
+below. `tcpdump` writes the file. Wireshark, or a later `tshark` install,
+reads it.
+
+A GUI is optional. Install the separate `wireshark` package to open the file
+in a window. On WSL2 that window needs WSLg. The demo does not need it.
+
+### Start the monitor
 
 ```sh
 mkdir -p captures
@@ -122,6 +162,68 @@ is UTC.
 
 ```sh
 sudo tcpdump -i "$iface" -n -U -w captures/doip_m10_3.pcap udp port 13400
+```
+
+### Stop the monitor
+
+After the tester in **Discover, then open TCP** exits, wait a moment so the
+TCP teardown is in the file. Press **Ctrl+C** in the monitor terminal. That
+terminal is the `dumpcap` shell, or the `tcpdump` shell when `tcpdump` is the
+monitor.
+
+`sudo` can leave the file owned by root. `chown` it so the current user can
+open it. `$capture` is still set in the `dumpcap` terminal:
+
+```sh
+sudo chown "$(id -u):$(id -g)" "$capture"
+```
+
+For the `tcpdump` file, use `captures/doip_m10_3.pcap` in place of `$capture`.
+
+### Read the file on WSL or Ubuntu
+
+`tshark` prints the DoIP frames. In the `dumpcap` terminal, `$capture` is
+still set:
+
+```sh
+tshark -r "$capture" -Y doip
+```
+
+From another shell, pass `captures/doip_m10_3_<timestamp>.pcapng`. For the
+`tcpdump` file, pass `captures/doip_m10_3.pcap`.
+
+`wireshark "$capture"` opens a GUI when the `wireshark` package is installed
+and a display is available. On WSL2 that display is WSLg. The display filters
+and the frames from a checked run are under **Stop the capture and read it**.
+
+### Read the file on Windows
+
+`dumpcap` (or `tcpdump`) has already written the file. Wireshark only reads
+it. Install Wireshark on Windows when it is not already installed, then
+choose **File → Open** and select the `.pcapng`, or the `.pcap` from
+`tcpdump`. Opening a saved file does not need Npcap. Wireshark does not need
+to have been running during the demo.
+
+When the repository is on the Windows filesystem, WSL shows that checkout
+under `/mnt/c/...`. Open the Windows `captures` folder of the same checkout.
+A repository at `C:\Users\...\Projects\doip-uds-server` stores the file in:
+
+```text
+C:\Users\...\Projects\doip-uds-server\captures\
+```
+
+When the file lives only inside the distro, the repository is not under
+`/mnt/c`. Open `\\wsl$\<distro>\` and the path under `captures/`. `<distro>`
+is the WSL distribution name, such as `Ubuntu`. This file inside Ubuntu:
+
+```text
+/home/<user>/Projects/doip-uds-server/captures/doip_m10_3_<timestamp>.pcapng
+```
+
+is this path on Windows:
+
+```text
+\\wsl$\Ubuntu\home\<user>\Projects\doip-uds-server\captures\doip_m10_3_<timestamp>.pcapng
 ```
 
 ## Start the server
@@ -209,13 +311,20 @@ default `--host` remains `127.0.0.1`.
 
 ## Stop the capture and read it
 
-After the tester exits, wait a moment so the TCP teardown is in the file.
-In the `dumpcap` terminal, press **Ctrl+C**. `$capture` is still set:
+After the tester exits, stop and open the file as described in **Packet
+capture**. Wait a moment so the TCP teardown is in the file, press **Ctrl+C**
+in the monitor terminal, and `chown` the file when `sudo` left it owned by
+root. On WSL or Ubuntu, with `$capture` still set in the `dumpcap` terminal:
 
 ```sh
 sudo chown "$(id -u):$(id -g)" "$capture"
 tshark -r "$capture" -Y doip
 ```
+
+For the `tcpdump` file, use `captures/doip_m10_3.pcap` in place of `$capture`.
+**Packet capture** has the first-time install and the Windows **File → Open**
+paths: the `captures` folder of a `/mnt/c` checkout, or `\\wsl$\<distro>\`
+when the file lives only inside the distro.
 
 Display filters:
 
@@ -239,12 +348,9 @@ On a checked run the DoIP frames were:
 | TCP | `169.254.1.20` to `169.254.1.10:13400`. Routing activation request `0x0005`, response `0x0006`, diagnostic messages `0x8001`, and acknowledgements `0x8002`. |
 
 TCP segment boundaries are not DoIP frame boundaries. Use **Follow → TCP
-Stream** on the conversation between `169.254.1.20` and `169.254.1.10`.
-
-From the Linux shell, `wireshark "$capture"` opens the file when the
-`wireshark` package and WSLg are available. From Windows, open the same
-`.pcapng` through `\\wsl$\<distro>\` and the path under `captures/`. Opening
-a saved file does not need Npcap.
+Stream** on the conversation between `169.254.1.20` and `169.254.1.10`. That
+is a Wireshark action on the open file. **Packet capture** has the WSL or
+Ubuntu GUI command and the Windows **File → Open** paths.
 
 ## Shutdown
 
@@ -313,10 +419,10 @@ runner. That is the loopback default, not this two-container setup.
 | `docker build -t doip-uds-server:m10 .` | Build the image. CTest in the build stage fails the build when tests fail. |
 | `docker network create --subnet 169.254.0.0/16 --gateway 169.254.0.1 doipnet` | Create the user-defined subnet. |
 | `docker network inspect -f '{{printf "br-%.12s" .Id}}' doipnet` | Print the bridge interface name. |
-| `sudo dumpcap -i "$iface" -w captures/doip_m10_3_<timestamp>.pcapng` | Record the bridge. Start before the server container. Stop with Ctrl+C. |
+| `sudo dumpcap -i "$iface" -w captures/doip_m10_3_<timestamp>.pcapng` | Record the bridge. Install `tshark` first (**Packet capture**). Start before the server container. After the tester exits, wait a moment, then stop with Ctrl+C. |
 | `docker run -d --name doip-uds --network doipnet --ip 169.254.1.10 -v "$PWD/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro" doip-uds-server:m10` | Start the server on the configured IP. |
 | `docker run --rm --network doipnet --ip 169.254.1.20 -v "$PWD":/w python:3 python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255` | Discover the server, then run the TCP and UDS demo. |
 | `docker run --rm --network doipnet --ip 169.254.1.20 -v "$PWD":/w python:3 python /w/tests/integration/test_doip_udp_smoke.py --host 169.254.1.10 --port 13400` | Unicast UDP identification check. |
-| `tshark -r captures/doip_m10_3_<timestamp>.pcapng -Y doip` | Print DoIP frames from the capture. |
+| `tshark -r captures/doip_m10_3_<timestamp>.pcapng -Y doip` | Print DoIP frames from the capture. Windows **File → Open** is in **Packet capture**. |
 | `docker stop --time 5 doip-uds` | Send `SIGTERM` and wait up to 5 seconds. |
 | `docker network rm doipnet` | Remove the user-defined network. |

@@ -36,13 +36,42 @@ simulator to a real vehicle network.
 
 Set `bind_address` to `169.254.1.10` and `broadcast_address` to
 `169.254.255.255` in `config/ecu_config.json`. The container `--ip` matches
-`bind_address`. The full procedure, including the bridge capture and the
-case where `iptables-legacy` drops the new bridge, is in the
+`bind_address`. The full procedure, including the first-time `tshark`
+install, how to stop the capture, how to open the file, and the case where
+`iptables-legacy` drops the new bridge, is in the
 [M10.3 Docker demo](docs/m10/demo_m10_3_docker.md).
+
+Run it in this order. The capture cannot start before the network exists.
+
+1. Build the server image, create `doipnet`, and set `$iface`.
+2. Start `dumpcap` on `$iface`. Leave that terminal running.
+3. In another terminal, start the server container.
+4. Start the tester.
 
 ```bash
 docker build -t doip-uds-server:m10 .
 docker network create --subnet 169.254.0.0/16 --gateway 169.254.0.1 doipnet
+iface=$(docker network inspect -f '{{printf "br-%.12s" .Id}}' doipnet)
+echo "$iface"
+```
+
+`$iface` must print a bridge name such as `br-0123456789ab`, not an empty
+line. Install `tshark` once if `dumpcap` is missing (`sudo apt-get update &&
+sudo apt-get install -y tshark`). Then start the capture in this same
+terminal:
+
+```bash
+mkdir -p captures
+capture="captures/doip_m10_3_$(date -u +%Y%m%dT%H%M%SZ).pcapng"
+touch "$capture"
+sudo dumpcap -i "$iface" -w "$capture"
+```
+
+In another terminal, from the repository root, start the server and then the
+tester. The tester uses the public `python:3` image, so it has no separate
+build step. `--rm` deletes that tester container when the script exits.
+
+```bash
 docker run -d --name doip-uds \
   --network doipnet --ip 169.254.1.10 \
   -v "$PWD/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro" \
@@ -50,6 +79,12 @@ docker run -d --name doip-uds \
 docker run --rm --network doipnet --ip 169.254.1.20 \
   -v "$PWD":/w python:3 \
   python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255
+```
+
+After the tester exits, wait a moment, then press Ctrl+C in the `dumpcap`
+terminal. Then stop the server and remove the network:
+
+```bash
 docker stop doip-uds
 docker rm doip-uds
 docker network rm doipnet
