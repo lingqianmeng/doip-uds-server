@@ -7,8 +7,11 @@
 
 namespace doip_uds {
 
-/// Sends the three startup vehicle-identification announcements to the IPv4
-/// limited-broadcast address, using DoIP announcement timing.
+/// Sends the three startup vehicle-identification announcements to
+/// identity.broadcast_address, using DoIP announcement timing. The default
+/// destination is the IPv4 limited broadcast 255.255.255.255. The
+/// announcement payload does not carry an IP address; the source address of
+/// the UDP datagram is the server IP the tester records.
 /// Each send is best effort. A failure is logged and the remaining
 /// announcements are still attempted after the normal interval. A failed send
 /// does not throw.

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "doip_uds/dtc.hpp"
@@ -26,6 +27,12 @@ struct EcuIdentity {
     std::array<std::uint8_t, kDoipEntityIdSize> gid{};
     std::vector<EcuDidConfiguration> dids;
     std::vector<EcuDtcConfiguration> dtcs;
+    // 0.0.0.0 listens on every local IPv4 address. A unicast address is the
+    // server IP used for TCP. UDP stays on the wildcard address so broadcasts
+    // are received; the kernel chooses the UDP source from the interface.
+    std::string bind_address{"0.0.0.0"};
+    // Destination of the three startup vehicle announcements.
+    std::string broadcast_address{"255.255.255.255"};
 };
 
 /// Loads and validates the required ECU identity fields from a JSON file.

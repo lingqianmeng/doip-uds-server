@@ -1,145 +1,181 @@
 # demo_m10_3_docker
 
-This demo builds and runs the DoIP/UDS simulator as a non-root Docker
-container, exercises TCP diagnostics and UDP vehicle identification, and
-checks graceful shutdown. It uses the default configuration. The PowerShell
-commands publish port 13400 on loopback. The Linux commands publish it on the
-default bridge network. Linux (native or WSL2 on Windows) and Docker Engine
-are already installed, and `docker run hello-world` succeeds. Do not expose
-this simulator to a real vehicle network.
+This is the M10 container setup. Run it from a Linux shell: native Linux, or
+Ubuntu inside WSL2. The server and the tester are two containers on one
+user-defined Docker network. The server's IP and announcement destination
+come from `config/ecu_config.json`. The tester learns that IP from the UDP
+source address of the vehicle announcement, then opens TCP to it.
+
+Do not connect this simulator to a real vehicle network. There is no Windows
+run step. A saved capture can be opened in Wireshark on Windows; that is only
+a way to view the file.
 
 ## Prerequisites
 
-- Docker Engine or Docker Desktop with Linux containers.
-  `docker run hello-world` already succeeds.
-- CMake is not required on the host. The image build installs its build
-  dependencies and runs the CMake/CTest suite in the builder stage. If CTest
-  fails, that step fails and the runtime image is not produced.
+- Docker Engine in the same Linux environment as the shell.
+  `docker run hello-world` already succeeds. The bridge interface created
+  below must show up in this shell (`ip link`). Docker Desktop's utility VM
+  keeps that bridge somewhere else, so this procedure uses the engine in the
+  shell.
+- `sudo` in that shell, for `dumpcap`.
 - Run the commands from the repository root.
+- The image build needs network access. CMake is not required on the host.
 
-## Build and run
-
-The `Dockerfile` is a multi-stage build. The `build` stage compiles a Release
-binary with `-DDOIP_BUILD_TESTS=ON` and runs
-`ctest --test-dir /build --output-on-failure`. The `runtime` stage copies
-`doip_server` and `config/ecu_config.json` into a Debian Bookworm slim image,
-switches to user `65532:65532`, and starts the server with
-`--config /etc/doip-uds-server/ecu_config.json`. The entrypoint is
-`/usr/local/bin/doip_server`. Arguments after the image name replace that
-command.
-
-```powershell
-docker build -t doip-uds-server:m10 .
-docker run --detach --name doip-uds `
-  --publish 127.0.0.1:13400:13400/tcp `
-  --publish 127.0.0.1:13400:13400/udp `
-  doip-uds-server:m10
-```
-
-On Linux, the same image can listen on the default bridge network. `-d` runs
-it in the background, and `-p` publishes container port 13400 for TCP and UDP
-on the host. Remove an existing `doip-uds` container first; see
-[Container lifecycle](#container-lifecycle).
+Install the capture tools once. `tshark` includes `dumpcap`. If apt asks
+whether non-superusers may capture packets, either answer works with `sudo`.
 
 ```sh
-docker run -d --name doip-uds -p 13400:13400/tcp -p 13400:13400/udp doip-uds-server:m10
+sudo apt-get update
+sudo apt-get install -y tshark
 ```
 
-To rebuild from an empty cache, remove the container and the image first.
-`docker rmi` fails while a container still references the image, with
-`conflict: unable to delete doip-uds-server:m10`. `docker builder prune -f`
-is optional: it deletes unused build cache and leaves the tagged image in
-place until `docker rmi`.
+## Network settings
+
+ISO 13400 puts no IP address in the vehicle-announcement payload. The payload
+carries the VIN, logical address, EID, and GID. The tester records the IP
+from the UDP source address of the announcement.
+
+`bind_address` and `broadcast_address` in `config/ecu_config.json` are
+optional. When they are omitted, the server binds `0.0.0.0` and announces to
+`255.255.255.255`. For this exercise set them to the subnet used below:
+
+```json
+"bind_address": "169.254.1.10",
+"broadcast_address": "169.254.255.255"
+```
+
+`bind_address` is the server's IP. TCP listens on it. UDP listens on
+`0.0.0.0`, because Linux delivers a subnet broadcast to the wildcard socket
+and not to a socket bound only to the unicast address. The kernel chooses
+the UDP source from the address on that interface, so `--ip` has to equal
+`bind_address`. The server does not write the configured address into the
+packet header. `broadcast_address` is the destination of the three startup
+announcements.
+`--bind-address` on the command line overrides the configured bind address.
+The container is started with `--ip` equal to `bind_address`.
+
+The copy of the file in the repository keeps the open defaults so a machine
+without `169.254.1.10` can still start. Change the two values, then mount
+the file into the container as shown below. The file must stay readable by
+user `65532`.
+
+## Build
+
+The `Dockerfile` is a multi-stage build. The build stage compiles a Release
+binary, runs CTest, and the runtime stage copies `doip_server` and
+`config/ecu_config.json` into a Debian Bookworm slim image. The process runs
+as `65532:65532` and loads
+`--config /etc/doip-uds-server/ecu_config.json`.
+
+```sh
+docker build -t doip-uds-server:m10 .
+```
+
+A later source change needs another `docker build -t doip-uds-server:m10 .`
+and a new container. `docker start` keeps the image the current container
+was created from. `.dockerignore` excludes `docs/`, so a documentation-only
+edit does not change the image.
+
+## Create the network
+
+```sh
+docker network create --subnet 169.254.0.0/16 --gateway 169.254.0.1 doipnet
+iface=$(docker network inspect -f '{{printf "br-%.12s" .Id}}' doipnet)
+ip -br addr show "$iface"
+```
+
+The address on `$iface` is `169.254.0.1/16`. Docker Engine 29 accepts the
+link-local pool `169.254.0.0/16`. If `docker network create` rejects that
+pool, use `192.168.100.0/24` with gateway `192.168.100.1`, set
+`bind_address` to `192.168.100.10` and `broadcast_address` to
+`192.168.100.255`, and use those addresses in the commands below.
+
+On Ubuntu 24.04's `docker.io` 29, `iptables` (nft) accepts the new bridge
+and `iptables-legacy` can still drop forwarded frames. The legacy FORWARD
+policy is DROP, and its allow rule lists `docker0` only. Without the rule
+below, a capture on `$iface` shows the tester's request and the server never
+logs a response. Add the allow when that legacy chain exists:
+
+```sh
+if sudo iptables-legacy -S DOCKER-FORWARD >/dev/null 2>&1; then
+  sudo iptables-legacy -C DOCKER-FORWARD -i "$iface" -j ACCEPT 2>/dev/null \
+    || sudo iptables-legacy -A DOCKER-FORWARD -i "$iface" -j ACCEPT
+fi
+```
+
+## Packet capture
+
+Start the capture before the server container. `$iface` can be DOWN until a
+container attaches; `dumpcap` still records the announcements.
+
+```sh
+mkdir -p captures
+capture="captures/doip_m10_3_$(date -u +%Y%m%dT%H%M%SZ).pcapng"
+touch "$capture"
+sudo dumpcap -i "$iface" -w "$capture"
+```
+
+Leave this terminal running. `captures/*.pcapng` is gitignored. The filename
+is UTC.
+
+`tcpdump` writes a classic pcap instead of pcapng. Wireshark opens either:
+
+```sh
+sudo tcpdump -i "$iface" -n -U -w captures/doip_m10_3.pcap udp port 13400
+```
+
+## Start the server
+
+In another terminal, from the repository root:
 
 ```sh
 docker rm -f doip-uds
-docker rmi doip-uds-server:m10
-docker builder prune -f
-docker build --no-cache -t doip-uds-server:m10 .
+docker run -d --name doip-uds \
+  --network doipnet --ip 169.254.1.10 \
+  -v "$PWD/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro" \
+  doip-uds-server:m10
 ```
 
-A later source change is picked up by a normal
-`docker build -t doip-uds-server:m10 .`, because the image copies the build
-context. Create a new container to run that image. `docker start` runs the
-image recorded on the existing container. `.dockerignore` excludes `docs/`,
-so a documentation-only edit does not change the image.
+`--ip` matches `bind_address`. Wait until the log shows three `[VAM startup]`
+lines. The first wait is up to 500 ms, and the next two follow at 500 ms, so
+allow about two seconds.
 
-Confirm the container runs as a non-root user and that it is listening:
-
-```powershell
-docker inspect --format '{{.Config.User}}' doip-uds
+```sh
 docker logs doip-uds
 ```
 
-The reported user is `65532:65532`. The startup log lists the TCP and UDP
-ports. The image includes `/etc/doip-uds-server/ecu_config.json`; the server
-receives that explicit path as its startup configuration.
-
-## Check the container
-
-`docker run -d` prints a container id and returns. The server log is the
-`docker logs` output from the previous section. The first announcement waits
-up to 500 ms, and the next two follow at 500 ms intervals, so the three
-`[VAM startup] Sent` lines can take up to about 1.5 seconds.
-
-```sh
-docker ps
-docker port doip-uds
-```
-
-`docker ps` lists `doip-uds` and image `doip-uds-server:m10`. For the bridge
-publish above, `docker port` prints:
-
-```text
-13400/tcp -> 0.0.0.0:13400
-13400/tcp -> [::]:13400
-13400/udp -> 0.0.0.0:13400
-13400/udp -> [::]:13400
-```
-
-A daemon without IPv6 prints the `0.0.0.0` lines only. The loopback publish
-binds host port 13400 on `127.0.0.1` instead. With the default configuration,
-the log shows:
+With the default identity and the addresses above, the log includes:
 
 ```text
 doip_server 0.1.0 loaded ECU identity at logical address 0x1001
-[UDS] Configured synthetic DTCs: DTC_RAM_TEST DTC_RAM_ECC DTC_CONTROL_MODULE DTC_ROM_CHECK DTC_MEMORY_PROTECTION DTC_CONTROLLER_SUPERVISION DTC_NVM_OPERATION DTC_ADC_CHECK DTC_POWER_MONITORING DTC_SBC_CHECK
 Listening for DoIP vehicle-identification requests on UDP port 13400 and TCP connections on port 13400. Press Ctrl+C to stop.
-[VAM startup] Sent 1/3 to 255.255.255.255:13400 VIN=WVWZZZ00000000001
-[VAM startup] Sent 2/3 to 255.255.255.255:13400 VIN=WVWZZZ00000000001
-[VAM startup] Sent 3/3 to 255.255.255.255:13400 VIN=WVWZZZ00000000001
+ECU network bind 169.254.1.10, announcements to 169.254.255.255:13400.
+[VAM startup] Sent 1/3 to 169.254.255.255:13400 VIN=WVWZZZ00000000001
+[VAM startup] Sent 2/3 to 169.254.255.255:13400 VIN=WVWZZZ00000000001
+[VAM startup] Sent 3/3 to 169.254.255.255:13400 VIN=WVWZZZ00000000001
 ```
 
-The listening line is the server's normal text. With `-d`, stop the container
-with `docker stop`, which sends `SIGTERM`. Each `Sent` line means that
-announcement's `sendto` to `255.255.255.255:13400` succeeded on the container
-network. Whether another machine can capture the broadcast is covered in
-[Networking](#networking).
+`docker inspect --format '{{.Config.User}}' doip-uds` reports `65532:65532`.
 
-## Exercise TCP diagnostics and UDP discovery
+## Discover, then open TCP
 
-`tools/doip_tester.py` always connects to `127.0.0.1`. `--port` selects the
-local TCP port; `13400` is also the default. Run the tester against the
-forwarded TCP port.
-
-On Linux:
+`tools/doip_tester.py` connects to `127.0.0.1` unless told otherwise. From
+the tester container that address is the tester itself.
+`demo --discover` sends a vehicle-identification request to `--broadcast`,
+reads the server IP from the UDP source address and the logical address from
+the payload, and then runs routing activation and the UDS demo over TCP to
+that IP.
 
 ```sh
-python3 tools/doip_tester.py demo --port 13400
+docker run --rm --network doipnet --ip 169.254.1.20 \
+  -v "$PWD":/w python:3 \
+  python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255
 ```
 
-On Windows PowerShell, from the repository root:
-
-```powershell
-python .\tools\doip_tester.py demo --port 13400
-```
-
-On WSL2, that PowerShell command reaches the published port because WSL2
-forwards localhost TCP into the Linux VM.
-
-A successful demo prints:
+A successful run prints:
 
 ```text
+Discovered ECU at 169.254.1.10:13400, logical address 0x1001
 Routing activation succeeded: tester 0x0E00, ECU 0x1001
 VIN: WVWZZZ00000000001
 Initial DID F1A0: 00 00 00 00
@@ -154,212 +190,133 @@ Reject write to read-only VIN: 7F 2E 31
 Configured DTC count: 10
 ```
 
-Routing activation uses tester address `0x0E00` and ECU address `0x1001`.
-The VIN and the initial DID `F1A0` value `00 00 00 00` come from
-`config/ecu_config.json`. A write in the default session is rejected with
-NRC `7F 2E 7E`. After extended session, the same write is rejected with
-`7F 2E 33` until SecurityAccess completes. On a new connection the
-AirbagDeployment seed response is `67 5F 00 00 12 34`, and the simulator
-demonstration key response is `67 60`. DID `F1A0` then reads back
-`11 22 33 44`. A write to the read-only VIN is rejected with `7F 2E 31`.
-The default configuration has ten synthetic DTCs, and the demo reports
-`Configured DTC count: 10`.
+`docker logs doip-uds` then also contains `[VAM response] Sent to 169.254.1.20:<port>`
+and `[TCP]` lines for `169.254.1.20`. The source port changes each run.
 
-The seed and key are simulator demonstration data for this fixed TCP
-exchange. After the demo, `docker logs doip-uds` also contains `[TCP]` and
-`[UDS]` lines for that connection. A failed run prints
-`DoIP tester failed: ...` to standard error and exits `1`.
-
-Send a unicast UDP vehicle-identification request through the published UDP
-port:
-
-```powershell
-python .\tests\integration\test_doip_udp_smoke.py --port 13400
-```
-
-Port publishing allows this unicast request/reply check. Broadcast limits are
-in [Networking](#networking).
-
-To supply a different ECU configuration, mount a readable JSON file at the
-container path and recreate the container:
-
-```powershell
-docker run --detach --name doip-uds-custom `
-  --publish 127.0.0.1:13400:13400/tcp `
-  --publish 127.0.0.1:13400:13400/udp `
-  --mount "type=bind,source=$((Resolve-Path .\config\ecu_config.json).Path),target=/etc/doip-uds-server/ecu_config.json,readonly" `
-  doip-uds-server:m10
-```
-
-On Linux, add
-`-v "$(pwd)/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro"`
-to the bridge `docker run` in [Build and run](#build-and-run). To mount the
-file at a different container path, pass `--config` so it replaces the
-default command:
+The same container can send a unicast identification request to the server
+IP. That check does not use the subnet broadcast:
 
 ```sh
-docker run -d --name doip-uds \
-  -p 13400:13400/tcp \
-  -p 13400:13400/udp \
-  -v "$(pwd)/config/ecu_config.json:/config/ecu_config.json:ro" \
-  doip-uds-server:m10 \
-  --config /config/ecu_config.json
+docker run --rm --network doipnet --ip 169.254.1.20 \
+  -v "$PWD":/w python:3 \
+  python /w/tests/integration/test_doip_udp_smoke.py --host 169.254.1.10 --port 13400
 ```
 
-The mounted configuration must be readable by user `65532`. The tester
-command in this demo expects logical address `0x1001`, which is the address
-in `config/ecu_config.json`. Configuration changes require recreating or
-restarting the container. Runtime DID writes and DTC clears are in-memory
-simulator state and are not persisted.
+It prints `UDP vehicle-identification succeeded: VIN WVWZZZ00000000001 from 169.254.1.10:13400`.
 
-## Verify graceful shutdown
+`demo --host 169.254.1.10` skips discovery and opens TCP directly. The
+default `--host` remains `127.0.0.1`.
 
-```powershell
+## Stop the capture and read it
+
+After the tester exits, wait a moment so the TCP teardown is in the file.
+In the `dumpcap` terminal, press **Ctrl+C**. `$capture` is still set:
+
+```sh
+sudo chown "$(id -u):$(id -g)" "$capture"
+tshark -r "$capture" -Y doip
+```
+
+Display filters:
+
+| Filter | What it shows |
+|---|---|
+| `doip` | Frames Wireshark decodes as DoIP. |
+| `udp.port == 13400` | Announcements, the identification request, and its reply. |
+| `ip.dst == 169.254.255.255` | The subnet-broadcast request and the three startup announcements. |
+| `ip.src == 169.254.1.10` | Datagrams and TCP segments from the server. |
+| `tcp.port == 13400` | Routing activation and the UDS exchange. |
+| `eth.dst == ff:ff:ff:ff:ff:ff` | Ethernet broadcasts, including ARP. Combine with `doip` to hide ARP. |
+| `uds` | UDS inside a decoded diagnostic message. |
+
+On a checked run the DoIP frames were:
+
+| Exchange | What the capture showed |
+|---|---|
+| Startup announcement | Three UDP frames, `169.254.1.10` to `169.254.255.255:13400`, payload type `0x0004`, Ethernet destination `ff:ff:ff:ff:ff:ff`. |
+| Vehicle-identification request | UDP `169.254.1.20` to `169.254.255.255:13400`, payload type `0x0001`, eight bytes `ff 00 00 01 00 00 00 00`. |
+| Vehicle-identification response | UDP `169.254.1.10:13400` to `169.254.1.20`, payload type `0x0004`. The VIN is `WVWZZZ00000000001` and the logical address is `0x1001`. |
+| TCP | `169.254.1.20` to `169.254.1.10:13400`. Routing activation request `0x0005`, response `0x0006`, diagnostic messages `0x8001`, and acknowledgements `0x8002`. |
+
+TCP segment boundaries are not DoIP frame boundaries. Use **Follow → TCP
+Stream** on the conversation between `169.254.1.20` and `169.254.1.10`.
+
+From the Linux shell, `wireshark "$capture"` opens the file when the
+`wireshark` package and WSLg are available. From Windows, open the same
+`.pcapng` through `\\wsl$\<distro>\` and the path under `captures/`. Opening
+a saved file does not need Npcap.
+
+## Shutdown
+
+```sh
 docker stop --time 5 doip-uds
 docker logs doip-uds
 docker inspect --format '{{.State.ExitCode}}' doip-uds
 docker rm doip-uds
 ```
 
-The logs should include `DoIP server stopped.` and the container exit code
-should be `0`. The existing CTest suite also includes a Linux `SIGTERM`
-shutdown check. Docker smoke tests run in the GitHub Actions CI workflow.
+The log ends with `DoIP server stopped.` and the exit code is `0`.
+`docker stop` sends `SIGTERM`. After a stop, `docker ps -a` shows
+`Exited (0)`. `docker start doip-uds` loads the configuration again and
+sends three new announcements. In-memory DID and DTC changes are gone.
 
-## Container lifecycle
+`docker run` refuses the name `doip-uds` while that container exists, including
+while it is stopped. Remove it with `docker rm -f doip-uds`, or start the
+existing one.
 
-`docker stop` sends `SIGTERM`. The image sets `STOPSIGNAL SIGTERM`, and the
-server handles `SIGTERM` and `SIGINT` with the same shutdown. A clean
-shutdown adds a blank line and then:
+To remove the network after the capture has stopped:
 
-```text
-DoIP server stopped.
+```sh
+docker network rm doipnet
 ```
 
-The container exit code is `0`. That line is the orderly shutdown. A fatal
-server error prints `DoIP server failed: ...` and the process exits `1`.
+If the legacy allow rule was added, remove it as well:
 
-`docker ps` lists running containers. After a stop, `docker ps -a` shows
-`doip-uds` as `Exited (0)`.
-
-`docker start doip-uds` starts that same container. The process loads the
-configuration again and sends three new announcements. In-memory DID and DTC
-changes from the previous process are gone.
-
-`docker run` creates a new container. When `doip-uds` already exists,
-including while it is stopped, Docker rejects the name:
-
-```text
-docker: Error response from daemon: Conflict. The container name "/doip-uds" is already in use by container "<id>". You have to remove (or rename) that container to be able to reuse that name.
+```sh
+sudo iptables-legacy -D DOCKER-FORWARD -i "$iface" -j ACCEPT
 ```
-
-Start the existing container with `docker start doip-uds`, or remove it with
-`docker rm -f doip-uds` and run the command from
-[Build and run](#build-and-run) again.
-
-## Networking
-
-With `-p`, TCP to `127.0.0.1:13400` on the Docker host reaches the server.
-That is the address the Python tester uses. On WSL2, Windows PowerShell can
-use the same port because WSL2 forwards localhost TCP into the Linux VM.
-
-Publishing `13400/udp` does not carry broadcast discovery from Windows into
-WSL2 or into the bridge network. A Windows datagram to
-`255.255.255.255:13400` does not arrive as a vehicle-identification request
-inside the container. Startup announcements are sent to that same limited
-broadcast address on the container network. TCP to a known host IP still
-reaches the published port. Docker Desktop networking differs from native
-Linux Docker; record actual results for a separate LAN peer.
-
-`--network host` places the server in the host network namespace, where it
-binds port 13400 on the host directly. On WSL2, `sendto` of
-`255.255.255.255` can fail with `sendto: Operation not permitted`. Since
-PR #43 (issue #42), each failed announcement is only a warning, and the
-server keeps running:
-
-```text
-[VAM startup] Warning: announcement 1/3 failed: sendto: Operation not permitted
-[VAM startup] Warning: announcement 2/3 failed: sendto: Operation not permitted
-[VAM startup] Warning: announcement 3/3 failed: sendto: Operation not permitted
-```
-
-The server still waits 500 ms between those attempts. TCP diagnostics and
-UDP identification requests continue. A refused identification response is
-logged as `[VAM response] Warning: response to <address>:<port> failed: ...`
-and the receive loop continues. An error that means the UDP socket itself is
-unusable still stops the process with `DoIP server failed: ...`. On native
-Linux, host networking can send the announcements and log `Sent` instead.
-Failure to bind a port, or to load the configuration, is still fatal. Log
-lines are flushed, so `docker logs` shows `[TCP]`, `[UDS]`, and `[VAM]`
-output without allocating a TTY.
 
 ## Troubleshooting
 
-When the tester prints `DoIP tester failed: Could not connect to the local
-DoIP server on TCP port 13400:` (on Linux, often `Connection refused`) or
-`DoIP tester failed: Timed out while waiting for a DoIP frame`, check the
-container and its log:
+`DoIP server failed: bind: Cannot assign requested address` means
+`bind_address` is not assigned to the container. `--ip` has to be that
+address, and it must belong to `doipnet`.
 
-```sh
-docker ps -a
-docker logs doip-uds
-```
+`DoIP discovery failed: timed out` with the request visible in the capture
+and no `[VAM response]` line means the bridge did not deliver the frame into
+the server. Check the legacy FORWARD rule above.
 
-`docker ps` omits exited containers. `docker ps -a` includes them. A fatal
-error after startup begins is `DoIP server failed: ...`. If port 13400 is
-already taken in the container's network namespace, the log is:
+`Could not connect to the DoIP server at 127.0.0.1:13400` means the tester
+was started without `--discover` or `--host`. Inside the tester container,
+`127.0.0.1` is not the server.
 
-```text
-DoIP server failed: bind: Address already in use
-```
+`DoIP server failed: bind: Address already in use` means port 13400 is taken
+in that container's network namespace. A missing configuration prints
+`Failed to load ECU identity: Unable to open ECU configuration file` and
+exits `1`. The mounted file has to be readable by user `65532`.
 
-The container exits `1` and never prints `Listening for DoIP`. A missing or
-unreadable configuration fails earlier, still with exit code `1`:
-
-```text
-Failed to load ECU identity: Unable to open ECU configuration file '<path>'
-```
-
-If `docker run` reports `Bind for 0.0.0.0:13400 failed: port is already
-allocated`, host port 13400 is already published. Stop the other publisher
-and remove any container left in the `Created` state (`docker ps -a`, then
-`docker rm -f`). To leave the other publisher running, map a free host port
-and pass that port to the tester. The process inside the container still
-listens on 13400:
-
-```sh
-docker run -d --name doip-uds -p 18400:13400/tcp -p 18400:13400/udp doip-uds-server:m10
-python3 tools/doip_tester.py demo --port 18400
-```
-
-After a source change, run `docker build -t doip-uds-server:m10 .` again,
-then `docker rm -f doip-uds` and the `docker run` command in
-[Build and run](#build-and-run). `docker start` keeps the image the current
-container was created from. Use the `--no-cache` sequence in that section
-when cached layers should be discarded.
+After a source change, rebuild the image, remove `doip-uds`, and run the
+`docker run` command again.
 
 ## CI build note
 
-The Debian Bookworm builder uses GCC 12 with optimized builds and warnings
-treated as errors. GCC diagnosed some valid `std::vector::insert` patterns in
-test-only DoIP message helpers as bounds warnings inside libstdc++; those
-helpers now allocate the final message size and copy into place. The resolved
-incident and CI verification are recorded in the
+The Debian Bookworm builder uses GCC 12 with warnings treated as errors.
+The resolved GCC 12 vector-warning incident is recorded in the
 [M10 plan](m10_container_security_plan.md#m103-ci-build-issue-gcc-12-vector-warnings).
+The GitHub smoke test still publishes `127.0.0.1` and runs the tester on the
+runner. That is the loopback default, not this two-container setup.
 
 ## Command reference
 
 | Command | Purpose |
 |---|---|
 | `docker build -t doip-uds-server:m10 .` | Build the image. CTest in the build stage fails the build when tests fail. |
-| `docker build --no-cache -t doip-uds-server:m10 .` | Rebuild without using the build cache. |
-| `docker rm -f doip-uds` | Remove the container if it is running or stopped. |
-| `docker rmi doip-uds-server:m10` | Remove the image after no container references it. |
-| `docker builder prune -f` | Delete unused build cache without prompting. |
-| `docker run -d --name doip-uds -p 13400:13400/tcp -p 13400:13400/udp doip-uds-server:m10` | Start on the default bridge and publish port 13400. |
-| `docker ps` / `docker ps -a` | List running containers, or running and stopped containers. |
-| `docker logs doip-uds` | Show the server log. |
-| `docker port doip-uds` | Show published TCP and UDP port 13400. |
-| `python3 tools/doip_tester.py demo --port 13400` | Run the demo from Linux against `127.0.0.1`. |
-| `python .\tools\doip_tester.py demo --port 13400` | Run the same demo from Windows PowerShell. |
+| `docker network create --subnet 169.254.0.0/16 --gateway 169.254.0.1 doipnet` | Create the user-defined subnet. |
+| `docker network inspect -f '{{printf "br-%.12s" .Id}}' doipnet` | Print the bridge interface name. |
+| `sudo dumpcap -i "$iface" -w captures/doip_m10_3_<timestamp>.pcapng` | Record the bridge. Start before the server container. Stop with Ctrl+C. |
+| `docker run -d --name doip-uds --network doipnet --ip 169.254.1.10 -v "$PWD/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro" doip-uds-server:m10` | Start the server on the configured IP. |
+| `docker run --rm --network doipnet --ip 169.254.1.20 -v "$PWD":/w python:3 python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255` | Discover the server, then run the TCP and UDS demo. |
+| `docker run --rm --network doipnet --ip 169.254.1.20 -v "$PWD":/w python:3 python /w/tests/integration/test_doip_udp_smoke.py --host 169.254.1.10 --port 13400` | Unicast UDP identification check. |
+| `tshark -r captures/doip_m10_3_<timestamp>.pcapng -Y doip` | Print DoIP frames from the capture. |
 | `docker stop --time 5 doip-uds` | Send `SIGTERM` and wait up to 5 seconds. |
-| `docker start doip-uds` | Start the existing container again. |
+| `docker network rm doipnet` | Remove the user-defined network. |

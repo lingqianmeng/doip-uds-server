@@ -27,9 +27,10 @@ package, container, networking, and verification scope.
   two deployment paths.
 - Keep image signing and registry publishing out of scope unless explicitly
   added.
-- On Linux, try host networking for DoIP broadcasts first, then bridge
-  networking with published ports; document its discovery limitations. Run
-  only one deployment at a time to avoid conflicts on port 13400.
+- On Linux or WSL2 Ubuntu, run the server and tester as two containers on
+  one user-defined Docker network. Configure the server IP and announcement
+  destination in the ECU configuration, and capture the bridge. Run only one
+  deployment at a time to avoid conflicts on port 13400.
 
 ## M10.2 - Native Debian deployment
 
@@ -62,12 +63,13 @@ boundary; TCP diagnostics pass; and systemd shutdown is clean.
 ## M10.3 - Docker deployment
 
 **Status:** Done for `amd64`. GitHub Actions CI builds the image and runs the
-Docker smoke test. On the owner's work PC, WSL2 Ubuntu 24.04 with Docker
-Engine, the bridge network with published TCP and UDP port 13400 served the
-Python tester demo from Linux and from Windows, and `docker stop` shut the
-container down gracefully. Since PR #43, a failed startup broadcast is
-non-fatal: the server logs a `[VAM startup] Warning` and keeps running.
-The [M10.3 Docker demo](demo_m10_3_docker.md) records those commands.
+loopback Docker smoke test. The operator setup is two containers on a
+user-defined subnet, from native Linux or from Ubuntu on WSL2. The tester
+discovers the server IP from the announcement's UDP source address and then
+opens TCP. `docker stop` shuts the container down gracefully. Since PR #43,
+a failed startup broadcast is non-fatal: the server logs a
+`[VAM startup] Warning` and keeps running.
+The [M10.3 Docker demo](demo_m10_3_docker.md) records the commands.
 
 Raspberry Pi `arm64` builds and LAN broadcast validation on target hardware
 remain follow-ups. Those checks are not claimed as done.
@@ -83,9 +85,9 @@ remain follow-ups. Those checks are not claimed as done.
 - Add CI to build and run the image, exercise TCP diagnostics using the
   loopback-only Python tester, verify non-root execution and graceful
   `docker stop`, and check UDP request/reply.
-- On Linux hardware, test host networking and bridge networking with published
-  TCP/UDP ports. Separately verify LAN broadcasts and document platform limits;
-  port publishing alone is not proof of broadcast discovery.
+- On Linux or WSL2, run the two-container subnet procedure and capture the
+  bridge. Separately verify LAN broadcasts on target hardware and document
+  platform limits. Port publishing is not the discovery check.
 
 **Done when:** the image builds for the selected target architecture, runs
 with the documented config and non-root identity, passes diagnostic and

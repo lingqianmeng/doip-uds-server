@@ -249,6 +249,49 @@ TEST(EcuIdentity, RejectsMalformedOrInvalidEntityIdentifiers) {
               std::string::npos);
 }
 
+TEST(EcuIdentity, DefaultsNetworkFieldsWhenOmitted) {
+    const TemporaryConfig config(make_config());
+
+    const auto identity = doip_uds::load_ecu_identity(config.path());
+
+    EXPECT_EQ(identity.bind_address, "0.0.0.0");
+    EXPECT_EQ(identity.broadcast_address, "255.255.255.255");
+}
+
+TEST(EcuIdentity, LoadsConfiguredNetworkFields) {
+    const auto contents = make_config();
+    const auto with_network = contents.substr(0, contents.size() - 1) +
+                              ",\"bind_address\":\"169.254.1.10\","
+                              "\"broadcast_address\":\"169.254.255.255\"}";
+    const TemporaryConfig config(with_network);
+
+    const auto identity = doip_uds::load_ecu_identity(config.path());
+
+    EXPECT_EQ(identity.bind_address, "169.254.1.10");
+    EXPECT_EQ(identity.broadcast_address, "169.254.255.255");
+}
+
+TEST(EcuIdentity, RejectsMulticastBindAddress) {
+    const auto contents = make_config();
+    const auto with_network =
+        contents.substr(0, contents.size() - 1) + ",\"bind_address\":\"224.0.0.1\"}";
+
+    const auto message = load_error(with_network);
+
+    EXPECT_NE(message.find("bind_address"), std::string::npos);
+    EXPECT_NE(message.find("unicast"), std::string::npos);
+}
+
+TEST(EcuIdentity, RejectsUnspecifiedBroadcastAddress) {
+    const auto contents = make_config();
+    const auto with_network =
+        contents.substr(0, contents.size() - 1) + ",\"broadcast_address\":\"0.0.0.0\"}";
+
+    const auto message = load_error(with_network);
+
+    EXPECT_NE(message.find("broadcast_address"), std::string::npos);
+}
+
 TEST(EcuIdentity, ReportsConfigurationFileOpenFailure) {
     const auto missing_path = std::filesystem::temp_directory_path() /
                               ("doip-uds-missing-config-" +

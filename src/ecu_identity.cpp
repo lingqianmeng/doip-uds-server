@@ -280,6 +280,84 @@ std::uint16_t parse_logical_address(const std::string& value) {
     return address;
 }
 
+std::array<int, 4> parse_ipv4_octets(const std::string& value, const char* name) {
+    std::array<int, 4> octets{};
+    std::size_t start = 0;
+    for (int index = 0; index < 4; ++index) {
+        if (start >= value.size() ||
+            std::isdigit(static_cast<unsigned char>(value[start])) == 0) {
+            throw std::runtime_error(std::string("Configuration field '") + name +
+                                     "' must be an IPv4 address");
+        }
+        int octet = 0;
+        const std::size_t digits_begin = start;
+        while (start < value.size() &&
+               std::isdigit(static_cast<unsigned char>(value[start])) != 0) {
+            octet = (octet * 10) + (value[start] - '0');
+            if (octet > 255) {
+                throw std::runtime_error(std::string("Configuration field '") + name +
+                                         "' must be an IPv4 address");
+            }
+            ++start;
+        }
+        if (start - digits_begin > 1 && value[digits_begin] == '0') {
+            throw std::runtime_error(std::string("Configuration field '") + name +
+                                     "' must be an IPv4 address");
+        }
+        octets[static_cast<std::size_t>(index)] = octet;
+        if (index < 3) {
+            if (start >= value.size() || value[start] != '.') {
+                throw std::runtime_error(std::string("Configuration field '") + name +
+                                         "' must be an IPv4 address");
+            }
+            ++start;
+        } else if (start != value.size()) {
+            throw std::runtime_error(std::string("Configuration field '") + name +
+                                     "' must be an IPv4 address");
+        }
+    }
+    return octets;
+}
+
+std::string format_ipv4(const std::array<int, 4>& octets) {
+    return std::to_string(octets[0]) + '.' + std::to_string(octets[1]) + '.' +
+           std::to_string(octets[2]) + '.' + std::to_string(octets[3]);
+}
+
+std::string load_bind_address(const Json& config) {
+    const auto field = config.find("bind_address");
+    if (field == config.end()) {
+        return "0.0.0.0";
+    }
+    if (!field->is_string()) {
+        throw std::runtime_error("Configuration field 'bind_address' must be a string");
+    }
+    const auto octets = parse_ipv4_octets(field->get<std::string>(), "bind_address");
+    const auto formatted = format_ipv4(octets);
+    if (formatted == "255.255.255.255" || (octets[0] >= 224 && octets[0] <= 239)) {
+        throw std::runtime_error(
+            "Configuration field 'bind_address' must be 0.0.0.0 or a unicast IPv4 address");
+    }
+    return formatted;
+}
+
+std::string load_broadcast_address(const Json& config) {
+    const auto field = config.find("broadcast_address");
+    if (field == config.end()) {
+        return "255.255.255.255";
+    }
+    if (!field->is_string()) {
+        throw std::runtime_error("Configuration field 'broadcast_address' must be a string");
+    }
+    const auto formatted =
+        format_ipv4(parse_ipv4_octets(field->get<std::string>(), "broadcast_address"));
+    if (formatted == "0.0.0.0") {
+        throw std::runtime_error(
+            "Configuration field 'broadcast_address' must be an IPv4 announcement destination");
+    }
+    return formatted;
+}
+
 }  // namespace
 
 EcuIdentity load_ecu_identity(const std::filesystem::path& config_path) {
@@ -306,7 +384,9 @@ EcuIdentity load_ecu_identity(const std::filesystem::path& config_path) {
     const auto gid = parse_identifier(required_string(config, "gid"), "gid");
     const auto dids = parse_dids(config);
     const auto dtcs = parse_dtcs(config);
-    return EcuIdentity{vin, logical_address, eid, gid, dids, dtcs};
+    const auto bind_address = load_bind_address(config);
+    const auto broadcast_address = load_broadcast_address(config);
+    return EcuIdentity{vin, logical_address, eid, gid, dids, dtcs, bind_address, broadcast_address};
 }
 
 }  // namespace doip_uds
