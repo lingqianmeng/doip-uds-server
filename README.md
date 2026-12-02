@@ -94,6 +94,22 @@ docker network rm doipnet
 The tester prints `Discovered ECU at 169.254.1.10:13400` and then the TCP
 demo, including the VIN and `Configured DTC count: 10`.
 
+```text
+Discovered ECU at 169.254.1.10:13400, logical address 0x1001
+Routing activation succeeded: tester 0x0E00, ECU 0x1001
+VIN: WVWZZZ00000000001
+Initial DID F1A0: 00 00 00 00
+Reject write in default session: 7F 2E 7E
+Enter extended session: 50 03 00 32 01 F4
+Reject write before SecurityAccess: 7F 2E 33
+Request AirbagDeployment seed: 67 5F 00 00 12 34
+Send simulator key 0x0000B7F7: 67 60
+Write DID F1A0: 6E F1 A0
+DID F1A0 readback: 11 22 33 44
+Reject write to read-only VIN: 7F 2E 31
+Configured DTC count: 10
+```
+
 See the [full Docker demo](docs/m10/demo_m10_3_docker.md) for expected
 output, networking, and troubleshooting.
 
