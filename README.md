@@ -44,9 +44,6 @@ install, how to stop the capture, how to open the file, and the case where
 Run it in this order. The capture cannot start before the network exists.
 
 1. Build the server image, create `doipnet`, and set `$iface`.
-2. Start `dumpcap` on `$iface`. Leave that terminal running.
-3. In another terminal, start the server container.
-4. Start the tester.
 
 ```bash
 docker build -t doip-uds-server:m10 .
@@ -56,7 +53,11 @@ echo "$iface"
 ```
 
 `$iface` must print a bridge name such as `br-0123456789ab`, not an empty
-line. Install `tshark` once if `dumpcap` is missing (`sudo apt-get update &&
+line.
+
+2. Start `dumpcap` on `$iface`. Leave that terminal running.
+
+Install `tshark` once if `dumpcap` is missing (`sudo apt-get update &&
 sudo apt-get install -y tshark`). Then start the capture in this same
 terminal:
 
@@ -67,15 +68,23 @@ touch "$capture"
 sudo dumpcap -i "$iface" -w "$capture"
 ```
 
-In another terminal, from the repository root, start the server and then the
-tester. The tester uses the public `python:3` image, so it has no separate
-build step. `--rm` deletes that tester container when the script exits.
+3. In another terminal, start the server container.
+
+In another terminal, from the repository root, start the server.
 
 ```bash
 docker run -d --name doip-uds \
   --network doipnet --ip 169.254.1.10 \
   -v "$PWD/config/ecu_config.json:/etc/doip-uds-server/ecu_config.json:ro" \
   doip-uds-server:m10
+```
+
+4. Start the tester.
+
+The tester uses the public `python:3` image, so it has no separate
+build step. `--rm` deletes that tester container when the script exits.
+
+```bash
 docker run --rm --network doipnet --ip 169.254.1.20 \
   -v "$PWD":/w python:3 \
   python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255
