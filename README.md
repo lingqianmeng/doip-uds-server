@@ -105,5 +105,10 @@ Same in every setup. In the WSL2 or Linux shell from step 1:
 docker stop doip-uds
 docker rm doip-uds
 ```
+
 See the [full Docker demo](docs/m10/demo_m10_3_docker.md) for expected
 output, networking, and troubleshooting.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
