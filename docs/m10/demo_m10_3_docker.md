@@ -103,11 +103,22 @@ The monitor is `dumpcap`. It writes the capture file. `tshark` and Wireshark
 only read that file. Wireshark does not need to be running during the demo.
 Opening a saved file on Windows does not need Npcap.
 
-Start the monitor before the server container. `$iface` can be DOWN until a
-container attaches; `dumpcap` still records the announcements. Leave this
-terminal running through **Start the server** and **Discover, then open TCP**.
-Stop the monitor and read the file after the tester exits. The steps are
-below.
+Run the demo in this order. The capture cannot start before the network
+exists.
+
+1. Create `doipnet` and set `$iface` (**Create the network**), in the same
+   shell that will run the monitor. Docker creates the bridge (`br-…`) only
+   when that network exists.
+2. Start the monitor on `$iface` (**Start the monitor** below).
+3. Start the server container (**Start the server**), in another terminal.
+4. Start the tester (**Discover, then open TCP**).
+
+`$iface` can be DOWN until a container attaches; `dumpcap` still records the
+announcements. Leave the monitor terminal running through steps 3 and 4.
+Stop the monitor and read the file after the tester exits. If `$iface` is
+empty in this shell, `dumpcap` prints `There is no interface with that
+adapter index`. Set `$iface` again from **Create the network** before
+starting the monitor. The steps are below.
 
 ### Install on WSL or Ubuntu
 
@@ -120,8 +131,12 @@ means that package is not installed yet.
 sudo apt-get update && sudo apt-get install -y tshark
 ```
 
-If apt asks whether non-superusers may capture packets, either answer is fine
-when using `sudo`.
+If apt asks whether non-superusers should be able to capture packets, answer
+**No**. That is the default. The demo runs `dumpcap` and `tcpdump` with
+`sudo`, so the capture works either way. **Yes** would let the normal Ubuntu
+user capture without `sudo`. Debian leaves that disabled by default because
+it lets that account see network traffic. **No** is the better fit on a work
+PC.
 
 `tcpdump` is the alternative when `tshark` cannot be installed. Install the
 `tcpdump` package (`sudo apt-get install -y tcpdump`) and use its command
