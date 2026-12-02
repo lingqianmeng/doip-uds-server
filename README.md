@@ -81,8 +81,9 @@ docker run --rm --network doipnet --ip 169.254.1.20 \
   python /w/tools/doip_tester.py demo --discover --broadcast 169.254.255.255
 ```
 
-After the tester exits, wait a moment, then press Ctrl+C in the `dumpcap`
-terminal. Then stop the server and remove the network:
+After the tester exits, stop the server and remove the network. `dumpcap` is
+capturing on `$iface`, the bridge for `doipnet`. Once `docker network rm`
+removes that bridge, `dumpcap` exits by itself:
 
 ```bash
 docker stop doip-uds
