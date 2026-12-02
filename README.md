@@ -57,3 +57,10 @@ docker network rm doipnet
 
 The tester prints `Discovered ECU at 169.254.1.10:13400` and then the TCP
 demo, including the VIN and `Configured DTC count: 10`.
+
+See the [full Docker demo](docs/m10/demo_m10_3_docker.md) for expected
+output, networking, and troubleshooting.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
