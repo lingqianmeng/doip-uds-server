@@ -52,16 +52,6 @@ Linux shell (native Linux or Ubuntu on WSL2), Docker Engine
   non-superusers may capture packets, answer **No**; the demo uses `sudo`.
 - A checkout of this repository. Run all commands from its root.
 
-### One-time configuration
-
-In `config/ecu_config.json`, set the server addresses for the `doipnet` subnet.
-The container `--ip` in step 1 must match `bind_address`:
-
-```json
-"bind_address": "169.254.1.10",
-"broadcast_address": "169.254.255.255"
-```
-
 ### 1. Start Server
 
 Run these in order. The capture cannot start before the network exists.
