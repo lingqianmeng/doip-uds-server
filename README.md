@@ -18,6 +18,7 @@ connected through a veth link to the host bridge `doipnet`. On each side, UDS
 activation and diagnostic messages. `dumpcap` runs on the host and records the
 bridge for Wireshark. The [Quick start](#quick-start-docker-demo) runs this
 exact setup.
+
 ## Project layout
 
 ```text
