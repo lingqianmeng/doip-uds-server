@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 984" width="1000" height="984" role="img" aria-labelledby="t d" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+  <title id="t">doip-uds-server architecture</title>
+  <desc id="d">A Python tester container and a C++17 DoIP/UDS server container share one Linux host kernel. Each container is a protocol stack from UDS and DoIP down to TCP/UDP sockets and its own network namespace. Each namespace connects through a veth link to the host bridge doipnet, where dumpcap on the host records the traffic for Wireshark.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/>
+    </marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#fb923c"/>
+    </marker>
+    <marker id="vBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="vGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#56d364"/>
+    </marker>
+    <marker id="vPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a78bfa"/>
+    </marker>
+    <style>
+      .h { font-size: 18px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #8b949e; }
+      .t { font-size: 16px; font-weight: 700; fill: #f0f6fc; }
+      .s { font-size: 14px; fill: #c9d1d9; }
+      .m { font-size: 14px; font-weight: 700; fill: #c9d1d9; }
+    </style>
+  </defs>
+
+  <text x="500" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="#f0f6fc">doip-uds-server: technology stack and data flow</text>
+
+  <!-- Host -->
+  <rect x="16" y="54" width="968" height="728" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="34" y="80" class="h" fill="#e6edf3">Linux host: native Linux or Ubuntu on WSL2 · Docker Engine</text>
+  <text x="34" y="100" class="sub">Both containers share this host's kernel; each has its own network namespace.</text>
+
+  <!-- Tester container -->
+  <rect x="36" y="116" width="330" height="460" rx="12" fill="#0d1d35" stroke="#388bfd" stroke-width="2"/>
+  <text x="201" y="142" text-anchor="middle" class="h" fill="#58a6ff">Tester container</text>
+  <text x="201" y="162" text-anchor="middle" class="sub" fill="#91c4ff">image: python:3</text>
+
+  <rect x="56" y="178" width="290" height="60" rx="8" fill="#161b22" stroke="#388bfd"/>
+  <text x="201" y="203" text-anchor="middle" class="t">Demo scenario</text>
+  <text x="201" y="224" text-anchor="middle" class="s">tools/doip_tester.py</text>
+  <line x1="201" y1="240" x2="201" y2="254" stroke="#58a6ff" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
+
+  <rect x="56" y="256" width="290" height="60" rx="8" fill="#161b22" stroke="#388bfd"/>
+  <text x="201" y="281" text-anchor="middle" class="t">UDS client · ISO 14229-1</text>
+  <text x="201" y="302" text-anchor="middle" class="s">requests, e.g. 0x10 · 0x22 · 0x19</text>
+  <line x1="201" y1="318" x2="201" y2="332" stroke="#58a6ff" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
+
+  <rect x="56" y="334" width="290" height="60" rx="8" fill="#161b22" stroke="#388bfd"/>
+  <text x="201" y="359" text-anchor="middle" class="t">DoIP client · ISO 13400-2</text>
+  <text x="201" y="380" text-anchor="middle" class="s">discovery, routing, diagnostics</text>
+  <line x1="201" y1="396" x2="201" y2="410" stroke="#58a6ff" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
+
+  <rect x="56" y="412" width="290" height="60" rx="8" fill="#161b22" stroke="#388bfd"/>
+  <text x="201" y="437" text-anchor="middle" class="t">Python sockets</text>
+  <text x="201" y="458" text-anchor="middle" class="s">TCP · UDP</text>
+  <line x1="201" y1="474" x2="201" y2="488" stroke="#58a6ff" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
+
+  <rect x="56" y="490" width="290" height="60" rx="8" fill="#132a4a" stroke="#58a6ff"/>
+  <text x="201" y="515" text-anchor="middle" class="t">Network namespace</text>
+  <text x="201" y="536" text-anchor="middle" class="s">eth0 (veth) · 169.254.1.20</text>
+
+  <!-- Server container -->
+  <rect x="634" y="116" width="330" height="460" rx="12" fill="#0d261a" stroke="#3fb950" stroke-width="2"/>
+  <text x="799" y="142" text-anchor="middle" class="h" fill="#56d364">Server container (simulated ECU)</text>
+  <text x="799" y="162" text-anchor="middle" class="sub" fill="#8ce99a">image: debian:bookworm-slim · non-root</text>
+
+  <rect x="654" y="178" width="290" height="60" rx="8" fill="#161b22" stroke="#3fb950"/>
+  <text x="799" y="203" text-anchor="middle" class="t">ECU simulation</text>
+  <text x="799" y="224" text-anchor="middle" class="s">sessions · security · DIDs · DTCs</text>
+  <line x1="799" y1="240" x2="799" y2="254" stroke="#56d364" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
+
+  <rect x="654" y="256" width="290" height="60" rx="8" fill="#161b22" stroke="#3fb950"/>
+  <text x="799" y="281" text-anchor="middle" class="t">UDS server · ISO 14229-1</text>
+  <text x="799" y="302" text-anchor="middle" class="s">services, e.g. 0x10 · 0x22 · 0x19</text>
+  <line x1="799" y1="318" x2="799" y2="332" stroke="#56d364" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
+
+  <rect x="654" y="334" width="290" height="60" rx="8" fill="#161b22" stroke="#3fb950"/>
+  <text x="799" y="359" text-anchor="middle" class="t">DoIP server · ISO 13400-2</text>
+  <text x="799" y="380" text-anchor="middle" class="s">VIR/VAM, routing, diagnostics</text>
+  <line x1="799" y1="396" x2="799" y2="410" stroke="#56d364" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
+
+  <rect x="654" y="412" width="290" height="60" rx="8" fill="#161b22" stroke="#3fb950"/>
+  <text x="799" y="437" text-anchor="middle" class="t">C++17 doip_server sockets</text>
+  <text x="799" y="458" text-anchor="middle" class="s">TCP · UDP port 13400</text>
+  <line x1="799" y1="474" x2="799" y2="488" stroke="#56d364" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
+
+  <rect x="654" y="490" width="290" height="60" rx="8" fill="#123524" stroke="#56d364"/>
+  <text x="799" y="515" text-anchor="middle" class="t">Network namespace</text>
+  <text x="799" y="536" text-anchor="middle" class="s">eth0 (veth) · 169.254.1.10</text>
+
+  <!-- Logical exchanges between matching layers -->
+  <line x1="350" y1="286" x2="650" y2="286" stroke="#8b949e" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="500" y="276" text-anchor="middle" class="m">UDS request / response</text>
+  <line x1="350" y1="364" x2="650" y2="364" stroke="#8b949e" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="500" y="354" text-anchor="middle" class="m">DoIP messages</text>
+  <line x1="350" y1="442" x2="650" y2="442" stroke="#8b949e" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="500" y="428" text-anchor="middle" class="m">TCP 13400 · diagnostics</text>
+  <text x="500" y="464" text-anchor="middle" class="m">UDP 13400 · discovery</text>
+
+  <!-- veth links to the host bridge -->
+  <polyline points="201,550 201,637 296,637" fill="none" stroke="#fb923c" stroke-width="4" marker-start="url(#b)" marker-end="url(#b)"/>
+  <text x="211" y="608" class="m" fill="#fb923c">veth</text>
+  <polyline points="799,550 799,637 704,637" fill="none" stroke="#fb923c" stroke-width="4" marker-start="url(#b)" marker-end="url(#b)"/>
+  <text x="757" y="608" class="m" fill="#fb923c">veth</text>
+
+  <!-- Host bridge -->
+  <rect x="300" y="604" width="400" height="66" rx="8" fill="#2b180a" stroke="#fb923c" stroke-width="2"/>
+  <text x="500" y="631" text-anchor="middle" class="t" fill="#fdba74">Host bridge doipnet (br-&lt;id&gt;)</text>
+  <text x="500" y="653" text-anchor="middle" class="s" fill="#fed7aa">169.254.0.0/16 · gateway 169.254.0.1</text>
+
+  <!-- Packet capture on the host -->
+  <line x1="500" y1="670" x2="500" y2="702" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#vPurple)"/>
+  <rect x="330" y="704" width="340" height="62" rx="8" fill="#1e1433" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="500" y="730" text-anchor="middle" class="t" fill="#c4b5fd">dumpcap on the host</text>
+  <text x="500" y="752" text-anchor="middle" class="s" fill="#ddd6fe">records br-&lt;id&gt; → .pcapng → Wireshark</text>
+
+  <!-- Legend -->
+  <line x1="36" y1="720" x2="80" y2="720" stroke="#8b949e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <text x="88" y="725" class="s">logical exchange</text>
+  <line x1="36" y1="748" x2="80" y2="748" stroke="#fb923c" stroke-width="4" marker-end="url(#b)"/>
+  <text x="88" y="753" class="s">packets on the wire</text>
+
+  <!-- Data flow -->
+  <rect x="16" y="798" width="968" height="114" rx="8" fill="#23190e" stroke="#9a5b13"/>
+  <text x="500" y="822" text-anchor="middle" class="t" fill="#fdba74">Data flow</text>
+  <text x="36" y="848" class="s">1. Server announces itself: VAM broadcasts on UDP</text>
+  <text x="36" y="872" class="s">2. Tester broadcasts VIR; server replies with VAM</text>
+  <text x="516" y="848" class="s">3. Tester opens TCP 13400: routing activation</text>
+  <text x="516" y="872" class="s">4. UDS request → DoIP ACK → UDS response</text>
+  <text x="500" y="898" text-anchor="middle" class="sub" fill="#c9d1d9">Step 4 carries UDS inside DoIP diagnostic messages over the TCP connection.</text>
+
+  <!-- Tooling -->
+  <rect x="16" y="926" width="968" height="40" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="500" y="951" text-anchor="middle" class="s">Built and verified with CMake · GoogleTest · Python tests · GitHub Actions · CodeQL · Trivy</text>
+</svg>

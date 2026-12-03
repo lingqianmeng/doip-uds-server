@@ -26,7 +26,6 @@
     </style>
   </defs>
 
-  <rect width="1000" height="984" fill="#ffffff"/>
   <text x="500" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">doip-uds-server: technology stack and data flow</text>
 
   <!-- Host -->
@@ -39,22 +38,22 @@
   <text x="201" y="142" text-anchor="middle" class="h" fill="#1d4ed8">Tester container</text>
   <text x="201" y="162" text-anchor="middle" class="sub">image: python:3</text>
 
-  <rect x="56" y="178" width="290" height="60" rx="8" fill="#fff" stroke="#2563eb"/>
+  <rect x="56" y="178" width="290" height="60" rx="8" fill="#ffffff" stroke="#2563eb"/>
   <text x="201" y="203" text-anchor="middle" class="t">Demo scenario</text>
   <text x="201" y="224" text-anchor="middle" class="s">tools/doip_tester.py</text>
   <line x1="201" y1="240" x2="201" y2="254" stroke="#2563eb" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
 
-  <rect x="56" y="256" width="290" height="60" rx="8" fill="#fff" stroke="#2563eb"/>
+  <rect x="56" y="256" width="290" height="60" rx="8" fill="#ffffff" stroke="#2563eb"/>
   <text x="201" y="281" text-anchor="middle" class="t">UDS client · ISO 14229-1</text>
   <text x="201" y="302" text-anchor="middle" class="s">requests, e.g. 0x10 · 0x22 · 0x19</text>
   <line x1="201" y1="318" x2="201" y2="332" stroke="#2563eb" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
 
-  <rect x="56" y="334" width="290" height="60" rx="8" fill="#fff" stroke="#2563eb"/>
+  <rect x="56" y="334" width="290" height="60" rx="8" fill="#ffffff" stroke="#2563eb"/>
   <text x="201" y="359" text-anchor="middle" class="t">DoIP client · ISO 13400-2</text>
   <text x="201" y="380" text-anchor="middle" class="s">discovery, routing, diagnostics</text>
   <line x1="201" y1="396" x2="201" y2="410" stroke="#2563eb" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
 
-  <rect x="56" y="412" width="290" height="60" rx="8" fill="#fff" stroke="#2563eb"/>
+  <rect x="56" y="412" width="290" height="60" rx="8" fill="#ffffff" stroke="#2563eb"/>
   <text x="201" y="437" text-anchor="middle" class="t">Python sockets</text>
   <text x="201" y="458" text-anchor="middle" class="s">TCP · UDP</text>
   <line x1="201" y1="474" x2="201" y2="488" stroke="#2563eb" stroke-width="1.5" marker-start="url(#vBlue)" marker-end="url(#vBlue)"/>
@@ -68,22 +67,22 @@
   <text x="799" y="142" text-anchor="middle" class="h" fill="#15803d">Server container (simulated ECU)</text>
   <text x="799" y="162" text-anchor="middle" class="sub">image: debian:bookworm-slim · non-root</text>
 
-  <rect x="654" y="178" width="290" height="60" rx="8" fill="#fff" stroke="#16a34a"/>
+  <rect x="654" y="178" width="290" height="60" rx="8" fill="#ffffff" stroke="#16a34a"/>
   <text x="799" y="203" text-anchor="middle" class="t">ECU simulation</text>
   <text x="799" y="224" text-anchor="middle" class="s">sessions · security · DIDs · DTCs</text>
   <line x1="799" y1="240" x2="799" y2="254" stroke="#16a34a" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
 
-  <rect x="654" y="256" width="290" height="60" rx="8" fill="#fff" stroke="#16a34a"/>
+  <rect x="654" y="256" width="290" height="60" rx="8" fill="#ffffff" stroke="#16a34a"/>
   <text x="799" y="281" text-anchor="middle" class="t">UDS server · ISO 14229-1</text>
   <text x="799" y="302" text-anchor="middle" class="s">services, e.g. 0x10 · 0x22 · 0x19</text>
   <line x1="799" y1="318" x2="799" y2="332" stroke="#16a34a" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
 
-  <rect x="654" y="334" width="290" height="60" rx="8" fill="#fff" stroke="#16a34a"/>
+  <rect x="654" y="334" width="290" height="60" rx="8" fill="#ffffff" stroke="#16a34a"/>
   <text x="799" y="359" text-anchor="middle" class="t">DoIP server · ISO 13400-2</text>
   <text x="799" y="380" text-anchor="middle" class="s">VIR/VAM, routing, diagnostics</text>
   <line x1="799" y1="396" x2="799" y2="410" stroke="#16a34a" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>
 
-  <rect x="654" y="412" width="290" height="60" rx="8" fill="#fff" stroke="#16a34a"/>
+  <rect x="654" y="412" width="290" height="60" rx="8" fill="#ffffff" stroke="#16a34a"/>
   <text x="799" y="437" text-anchor="middle" class="t">C++17 doip_server sockets</text>
   <text x="799" y="458" text-anchor="middle" class="s">TCP · UDP port 13400</text>
   <line x1="799" y1="474" x2="799" y2="488" stroke="#16a34a" stroke-width="1.5" marker-start="url(#vGreen)" marker-end="url(#vGreen)"/>

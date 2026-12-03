@@ -8,7 +8,11 @@ A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 1
 
 ## Architecture
 
-![Architecture: a Python tester container and a C++17 server container, each a stack from UDS and DoIP down to TCP/UDP and its network namespace, linked by veth to the host bridge doipnet, which dumpcap records for Wireshark](docs/images/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/architecture-light.svg">
+  <img alt="Architecture: a Python tester container and a C++17 server container, each a stack from UDS and DoIP down to TCP/UDP and its network namespace, linked by veth to the host bridge doipnet, which dumpcap records for Wireshark" src="docs/images/architecture-light.svg">
+</picture>
 
 A Python tester container and the C++17 server container run on one Linux
 host and share its kernel. Each container has its own network namespace,
