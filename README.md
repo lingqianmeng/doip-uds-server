@@ -6,6 +6,19 @@ A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 1
 
 > **Current status:** UDP discovery, TCP diagnostics, UDS services, and the Python tester are implemented. Docker deployment is verified on `amd64`, and CodeQL and Trivy scans are in place. Native Debian deployment and final release documentation remain open.
 
+## Architecture
+
+![Architecture: a Python tester container and a C++17 server container, each a stack from UDS and DoIP down to TCP/UDP and its network namespace, linked by veth to the host bridge doipnet, which dumpcap records for Wireshark](docs/images/architecture.svg)
+
+A Python tester container and the C++17 server container run on one Linux
+host and share its kernel. Each container has its own network namespace,
+connected through a veth link to the host bridge `doipnet`. On each side, UDS
+(ISO 14229-1) rides inside DoIP (ISO 13400-2), which rides on TCP and UDP port
+13400. UDP carries vehicle announcements and discovery; TCP carries routing
+activation and diagnostic messages. `dumpcap` runs on the host and records the
+bridge for Wireshark. The [Quick start](#quick-start-docker-demo) runs this
+exact setup.
+
 ## Project layout
 
 ```text
