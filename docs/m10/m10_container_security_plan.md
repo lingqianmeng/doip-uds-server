@@ -19,12 +19,12 @@ package, container, networking, and verification scope.
   server and default ECU configuration into a small Debian-slim runtime image.
 - Run the server as a non-root user and expose TCP and UDP port 13400. Keep
   configuration replaceable at runtime.
-- Practice both deployments on the same target, ideally running 64-bit
-  Raspberry Pi OS. A Pi 4 or an x86 Debian machine is also suitable; use the
-  corresponding `arm64` or `amd64` artifacts.
-- Build directly on the target first. Cross-compilation and Docker buildx/QEMU
-  can be introduced later, rather than being prerequisites for learning the
-  two deployment paths.
+- Practice both deployments on 64-bit Debian or Ubuntu (`amd64`), using the
+  corresponding `amd64` `.deb` and container artifacts.
+- Keep cross-compilation, ARM CI, and embedded board deployment (such as
+  Raspberry Pi or CoreMP135) out of this repository; they are handled in a
+  separate downstream deployment repository that consumes tagged releases of
+  `doip-uds-server`.
 - Keep image signing and registry publishing out of scope unless explicitly
   added.
 - On Linux or WSL2 Ubuntu, run the server and tester as two containers on
@@ -32,33 +32,32 @@ package, container, networking, and verification scope.
   destination in the ECU configuration, and capture the bridge. Run only one
   deployment at a time to avoid conflicts on port 13400.
 
-## M10.2 - Native Debian deployment
+## M10.2 - Native Debian/Ubuntu deployment (`amd64`)
 
-- Use the M5Stack CoreMP135 with STM32MP135DAE7 as the M10.2 hardware
-  validation target. M5Stack documents it as a Linux device with a single-core
-  Cortex-A7; its installed Linux distribution and Debian package architecture
-  have not yet been verified. See the
-  [CoreMP135 hardware documentation](https://docs.m5stack.com/en/core/CoreMP135).
-- Before choosing the package architecture or service setup, inspect the
-  board's OS release, `dpkg` architecture, and `systemd` availability. Confirm
-  the image supports Debian packages and the required service lifecycle; do
-  not infer `arm64` from the board's ARM branding.
+- Target native 64-bit Debian/Ubuntu (`amd64`) as the M10.2 validation platform
+  for `doip-uds-server` `v1.0.0`. ARM cross-compilation, ARM CI, and
+  embedded-board deployment (e.g., M5Stack CoreMP135 or Raspberry Pi) are out of
+  scope for this repository and maintained in a separate downstream deployment
+  repository.
 - Reuse the graceful `SIGTERM` handling introduced in M10.3 for `systemd`
   stop and test orderly service shutdown.
-- Add CMake install/package rules for a target-architecture `.deb` containing
-  the server, administrator-editable default configuration, and `systemd`
+- Add CMake install and CPack `.deb` rules for an `amd64` package containing
+  `doip_server`, administrator-editable default configuration
+  (`/etc/doip-uds-server/ecu_config.json` as a Debian conffile), and a `systemd`
   unit. Keep package install/upgrade from unexpectedly enabling or starting
-  the service; run it as an unprivileged user.
-- Add focused Linux CI coverage for package creation, installation, service
-  lifecycle where `systemd` is available, config preservation on upgrade,
-  removal/purge behavior, and the existing Python TCP diagnostic tester.
-- Verify on the CoreMP135: install, start, logs, stop, upgrade, removal, and
-  UDP discovery. Record the OS image, Debian architecture, and results.
+  the service; run it as a dedicated unprivileged user.
+- Add focused Linux (`amd64`) CI coverage for package creation, installation,
+  `systemd` service lifecycle where available, config preservation on upgrade,
+  removal/purge behavior, UDP vehicle identification, and the existing Python
+  TCP diagnostic tester.
+- Verify on native Ubuntu/Debian (`amd64`): install, start, status, logs, TCP
+  diagnostics, UDP discovery, stop, upgrade, removal, and purge. Record the OS
+  release, Debian architecture (`amd64`), and observed results.
 
-**Done when:** the board's Linux image is confirmed to support the required
-Debian package and `systemd` behavior; the package can be built and tested for
-its reported architecture; service lifecycle and config handling meet the
-boundary; TCP diagnostics pass; and systemd shutdown is clean.
+**Done when:** the `amd64` `.deb` builds cleanly from CMake/CPack; CI and native
+Ubuntu/Debian checks confirm service lifecycle, unprivileged execution, and
+conffile preservation across upgrade/removal/purge; TCP diagnostics and UDP
+checks pass; and `systemd` stop triggers clean `SIGTERM` shutdown.
 
 ## M10.3 - Docker deployment
 
@@ -71,8 +70,9 @@ a failed startup broadcast is non-fatal: the server logs a
 `[VAM startup] Warning` and keeps running.
 The [M10.3 Docker demo](demo_m10_3_docker.md) records the commands.
 
-Raspberry Pi `arm64` builds and LAN broadcast validation on target hardware
-remain follow-ups. Those checks are not claimed as done.
+ARM builds and embedded-board deployment live in a separate downstream
+repository. Multi-host LAN broadcast validation across physical hosts remains an
+optional network check and is not claimed as done.
 
 - Add graceful `SIGTERM` handling alongside `SIGINT`; Docker stop sends
   `SIGTERM` to the container's main process.
@@ -158,6 +158,8 @@ paths and distinguish verified results from hardware-dependent checks.
 
 ## Completion criteria
 
-- M10.3 is done for `amd64`. Raspberry Pi `arm64` and target-hardware LAN
-  broadcast checks remain follow-ups. M10.2 and M10.4 are still open.
-  Hardware-dependent results are not claimed until verified on the target.
+- M10.3 is done for `amd64`. M10.2 (native Debian/Ubuntu `amd64` `.deb` +
+  `systemd`) and M10.4 (final release documentation) remain open for `v1.0.0`.
+- ARM CI and embedded-board deployment are handled in a separate downstream
+  repository. Multi-host LAN broadcast checks are not claimed until verified on
+  separate hosts.

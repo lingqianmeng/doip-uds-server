@@ -40,7 +40,7 @@ For milestones without a minor number, omit that segment (for example,
 | M8 — UDS SecurityAccess | [m8_security_access](m8/m8_security_access.md) and [demo_m8_security_access](m8/demo_m8_security_access.md) | Guide and demo added in PR #34; demo updated in PR #35. Defines and implements a simulator-only `0x27` seed/key exchange with per-connection authorization for writable DID access, plus unit/TCP tests and a loopback demo. |
 | M9 — Python DoIP tester | [m9_python_tester](m9/m9_python_tester.md) and [demo_m9_python_tester](m9/demo_m9_python_tester.md) | Guide and demo added in PR #36; demo updated in PR #37. Adds a loopback-only standard-library tester, validates DoIP framing and ACK/UDS sequencing, and runs it against an isolated server process in CTest. |
 | M10.1 — Deployment boundary | [m10_1_deployment_boundary](m10/m10_1_deployment_boundary.md) | Guide added in PR #39. Defines the native package, container, networking, security, and verification scope. PR #43 records that a refused broadcast is logged and is not a startup failure. Package and security-scan work remain in M10.2 and M10.4. |
-| M10.3 — Docker deployment | [demo_m10_3_docker](m10/demo_m10_3_docker.md) and [m10_container_security_plan](m10/m10_container_security_plan.md) | Done for `amd64`. PR #41 adds the image and the loopback demo. PR #44 added the Linux and WSL2 run, check, lifecycle, and networking steps, and PR #45 merged them into that demo. PR #43 records the non-fatal startup-broadcast warning. PR #54 makes the two-container user-defined subnet, with ECU `bind_address` / `broadcast_address` and tester discovery, the only container setup. The plan, added in PR #38, also tracks open M10.2 and M10.4 work. Raspberry Pi `arm64` and target-hardware LAN broadcast checks remain follow-ups. |
+| M10.3 — Docker deployment | [demo_m10_3_docker](m10/demo_m10_3_docker.md) and [m10_container_security_plan](m10/m10_container_security_plan.md) | Done for `amd64`. PR #41 adds the image and the loopback demo. PR #44 added the Linux and WSL2 run, check, lifecycle, and networking steps, and PR #45 merged them into that demo. PR #43 records the non-fatal startup-broadcast warning. PR #54 makes the two-container user-defined subnet, with ECU `bind_address` / `broadcast_address` and tester discovery, the only container setup. The plan, added in PR #38, also tracks open M10.2 and M10.4 work. ARM CI and embedded-board deployment are handled in a separate downstream repository. |
 
 The M3 breakdown was first recorded in the README in PR #5 and now lives in
 the [project roadmap](ROADMAP.md). The README remains the top-level overview
@@ -53,7 +53,7 @@ in the [M10 container and security plan](m10/m10_container_security_plan.md).
 
 | Roadmap step | Guide | Status |
 |---|---|---|
-| M10.2 — Native Debian deployment | [m10_container_security_plan](m10/m10_container_security_plan.md) | Upcoming. The plan describes the `.deb` and `systemd` service. |
+| M10.2 — Native Debian/Ubuntu deployment | [m10_container_security_plan](m10/m10_container_security_plan.md) | Upcoming. The plan describes the `amd64` `.deb` package and `systemd` service. |
 | M10.4 — Security scanning and release documentation | [m10_4_security_scanning](m10/m10_4_security_scanning.md) | In progress. PR #48 added CodeQL and Trivy; PRs #49 and #50 added downloadable reports. Final release docs remain open until M10.2 is complete. |
 
 M5 through M9 were
