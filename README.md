@@ -1,6 +1,11 @@
 # doip-uds-server
 
 [![CI](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml)
+[![Trivy Security Scan](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml)<br>
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+[![Docker](https://img.shields.io/badge/Docker-amd64-2496ED?logo=docker&logoColor=white)](#quick-start-docker-demo)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), with Raspberry Pi as a target platform.
 
