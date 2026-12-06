@@ -3,10 +3,12 @@
 
 import argparse
 import importlib.util
+import json
 import queue
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -200,6 +202,133 @@ class DoipTesterIntegration(unittest.TestCase):
                 client.diagnostic(key_request),
                 bytes.fromhex("67 12"),
             )
+
+    def test_startup_readiness_and_announcement_port_consistency(self):
+        config = json.loads(self.config_path.read_text(encoding="utf-8"))
+        config["broadcast_address"] = "127.0.0.1"
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_config = Path(temp_dir) / "ecu_config.json"
+            temp_config.write_text(json.dumps(config), encoding="utf-8")
+
+            process = subprocess.Popen(
+                [
+                    str(self.server_path),
+                    "--config",
+                    str(temp_config),
+                    "--bind-address",
+                    "127.0.0.1",
+                    "--tcp-port",
+                    "0",
+                    "--udp-port",
+                    "0",
+                ],
+                cwd=REPOSITORY_ROOT,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            lines_queue = queue.Queue()
+            collected_output = []
+
+            def read_lines():
+                if process.stdout is None:
+                    return
+                for line in process.stdout:
+                    lines_queue.put(line)
+                lines_queue.put(None)
+
+            reader = threading.Thread(target=read_lines, daemon=True)
+            reader.start()
+
+            listening_pattern = re.compile(
+                r"Listening for DoIP vehicle-identification requests on UDP port "
+                r"(\d+) and TCP connections on port (\d+)"
+            )
+            announcement_log_pattern = re.compile(r"announcements to 127\.0\.0\.1:(\d+)\.")
+            vam_sent_pattern = re.compile(r"\[VAM startup\] Sent 1/3 to 127\.0\.0\.1:(\d+) ")
+
+            udp_port = None
+            tcp_port = None
+            logged_announcement_port = None
+            sent_announcement_port = None
+            try:
+                startup_deadline = time.monotonic() + 10.0
+                while time.monotonic() < startup_deadline and (
+                    udp_port is None or logged_announcement_port is None
+                ):
+                    if process.poll() is not None:
+                        self.fail(
+                            "Temporary DoIP server exited early:\n" + "".join(collected_output)
+                        )
+                    line = lines_queue.get(timeout=max(0.05, startup_deadline - time.monotonic()))
+                    if line is None:
+                        self.fail(
+                            "Temporary DoIP server closed output early:\n"
+                            + "".join(collected_output)
+                        )
+                    collected_output.append(line)
+                    listening_match = listening_pattern.search(line)
+                    if listening_match:
+                        udp_port = int(listening_match.group(1))
+                        tcp_port = int(listening_match.group(2))
+                    announcement_match = announcement_log_pattern.search(line)
+                    if announcement_match:
+                        logged_announcement_port = int(announcement_match.group(1))
+
+                self.assertIsNotNone(udp_port)
+                self.assertIsNotNone(tcp_port)
+                self.assertEqual(logged_announcement_port, udp_port)
+
+                ready_at = time.monotonic()
+                host, logical_address = doip_tester.discover_vehicle("127.0.0.1", udp_port, 1.0)
+                self.assertEqual(host, "127.0.0.1")
+                self.assertEqual(logical_address, 0x1001)
+                with doip_tester.DoipClient(
+                    tcp_port, tester_address=0x0E00, ecu_address=0x1001, timeout=1.0
+                ) as client:
+                    client.activate_routing()
+                ready_elapsed = time.monotonic() - ready_at
+                self.assertLess(
+                    ready_elapsed,
+                    0.9,
+                    msg=(
+                        f"UDP discovery + TCP routing took {ready_elapsed:.3f}s after readiness "
+                        "(startup announcements should not block requests)"
+                    ),
+                )
+
+                vam_deadline = time.monotonic() + 3.0
+                while time.monotonic() < vam_deadline and sent_announcement_port is None:
+                    try:
+                        line = lines_queue.get(timeout=max(0.05, vam_deadline - time.monotonic()))
+                    except queue.Empty:
+                        break
+                    if line is None:
+                        break
+                    collected_output.append(line)
+                    sent_match = vam_sent_pattern.search(line)
+                    if sent_match:
+                        sent_announcement_port = int(sent_match.group(1))
+
+                self.assertEqual(
+                    sent_announcement_port,
+                    udp_port,
+                    msg=(
+                        "Startup VAM destination port did not match logged UDP port:\n"
+                        + "".join(collected_output)
+                    ),
+                )
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5.0)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5.0)
+                reader.join(timeout=1.0)
 
 
 def main():
