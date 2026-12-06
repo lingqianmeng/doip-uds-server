@@ -17,6 +17,62 @@ consumes tagged releases of `doip-uds-server`.
 Use an isolated development network, not a real vehicle network. The
 simulator's deterministic SecurityAccess is not production security.
 
+## Key deployment concepts: `amd64`, `.deb`, and `systemd`
+
+- **`amd64` (CPU architecture):** The 64-bit x86 instruction set (`x86_64`) used
+  by Intel/AMD Linux hosts, Ubuntu on WSL2, and standard GitHub Actions
+  `ubuntu-24.04` runners. C++ compiles directly to CPU machine code, so an
+  `amd64` binary runs natively on x86-64 Linux hosts but not on ARM boards
+  (`arm64` Raspberry Pi or `armhf` CoreMP135). Scoping this repository to
+  `amd64` allows native builds, packaging, and CI verification without
+  cross-compilers or target boards; ARM builds live in the separate downstream
+  deployment repository.
+- **`.deb` (Debian/Ubuntu package):** The native software installer format for
+  Debian and Ubuntu, managed by `dpkg` and `apt`. For M10.2, the `.deb` bundles
+  the compiled `doip_server` binary, the default `/etc/doip-uds-server/ecu_config.json`
+  marked as a Debian `conffile` (preserving local administrator edits across
+  upgrades and normal removal, and removing package-managed config only on
+  purge), the `systemd` unit file, runtime-only dependency metadata (such as
+  `libstdc++6`, without compilers or test frameworks), and maintainer scripts
+  that create the dedicated unprivileged system user.
+- **`systemd` (Linux service manager):** The standard background service manager
+  on modern Debian and Ubuntu. The `doip-uds-server.service` unit runs
+  `doip_server` with an explicit `--config` path under the dedicated non-root
+  user, waits for networking, routes `stdout`/`stderr` to `journalctl`, and
+  sends `SIGTERM` on `systemctl stop` for graceful shutdown.
+
+## Why two deployments: Native (M10.2) vs. Docker (M10.3)
+
+Both M10.2 and M10.3 run the same C++17 `doip_server` executable and JSON
+configuration format on `amd64` Linux, but they serve different operator setups:
+
+- **Docker (M10.3)** runs the server inside a minimal `debian:bookworm-slim`
+  (`amd64`) container hosted on native Linux or Ubuntu on WSL2, sharing the host
+  Linux kernel. Only `libstdc++6` is installed in the runtime stage (all build
+  and test tools stay in the discarded build stage). `doip_server` runs directly
+  as PID 1 under non-root user `65532:65532` (with no `systemd`), inside its
+  own isolated network namespace connected via `veth` to the `doipnet` bridge
+  (`169.254.0.0/16`). This gives a reproducible two-container virtual network on
+  one machine for demos, CI smoke tests, and `dumpcap` packet capture without
+  installing services onto the host.
+- **Native `.deb` + `systemd` (M10.2)** installs and manages `doip_server`
+  directly on a Debian or Ubuntu host with no Docker runtime required. It
+  exercises standard Linux system administration: package installation,
+  `systemd` lifecycle (`start`, `stop`, `restart`, `enable`), `journalctl`
+  logging, conffile preservation across upgrades, and clean removal/purge.
+
+| Dimension | M10.3 — Docker | M10.2 — Native `.deb` + `systemd` |
+|---|---|---|
+| Architecture | `amd64` | `amd64` |
+| Runtime OS | Isolated `debian:bookworm-slim` container (shares host kernel) | Directly on the host Debian/Ubuntu OS |
+| Packaging | Multi-stage Docker image (`Dockerfile`) | `.deb` package built by CPack (`dpkg` / `apt`) |
+| Service manager | Docker Engine (`docker run` / `docker stop`) | `systemd` (`systemctl start` / `stop` / `enable`) |
+| Runtime user | Numeric non-root `65532:65532` | Dedicated Linux system user |
+| Configuration | Default baked into image; overridden via read-only bind mount (`-v ...:ro`) | `/etc/doip-uds-server/ecu_config.json` edited on host (Debian `conffile`) |
+| Networking | Isolated network namespace on custom `doipnet` bridge | Host network stack directly (`127.0.0.1` or host LAN IP) |
+| Logs | `docker logs doip-uds` | `journalctl -u doip-uds-server` |
+| Graceful shutdown | `docker stop` sends `SIGTERM` to PID 1 | `systemctl stop` sends `SIGTERM` to service process |
+
 ## Existing behavior and implementation gap
 
 The current CMake build produces `doip_server` and runs C++ unit and
