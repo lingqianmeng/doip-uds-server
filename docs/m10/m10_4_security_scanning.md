@@ -72,6 +72,6 @@ The [CodeQL run](https://github.com/lingqianmeng/doip-uds-server/actions/runs/46
 and [Trivy run](https://github.com/lingqianmeng/doip-uds-server/actions/runs/46476340583)
 after PR #50 merged passed and produced both artifacts for each workflow.
 This verifies the reporting setup, not the absence of all security issues.
-Neither scan requires the CoreMP135 or verifies behavior on it. Native
-deployment and final release documentation remain open in the
-[M10 plan](m10_container_security_plan.md).
+Both scans run on GitHub Actions `ubuntu-24.04` (`amd64`) runners. Native
+`amd64` Debian/Ubuntu deployment and final release documentation remain open in
+the [M10 plan](m10_container_security_plan.md).

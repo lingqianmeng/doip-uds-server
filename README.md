@@ -7,9 +7,9 @@
 [![Docker](https://img.shields.io/badge/Docker-amd64-2496ED?logo=docker&logoColor=white)](#quick-start-docker-demo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), with Raspberry Pi as a target platform.
+A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), targeting native Linux/Ubuntu (`amd64`) and Docker. ARM CI and embedded-board deployment are maintained in a separate downstream deployment repository.
 
-> **Current status:** UDP discovery, TCP diagnostics, UDS services, and the Python tester are implemented. Docker deployment is verified on `amd64`, and CodeQL and Trivy scans are in place. Native Debian deployment and final release documentation remain open.
+> **Current status:** UDP discovery, TCP diagnostics, UDS services, and the Python tester are implemented. Docker deployment is verified on `amd64`, and CodeQL and Trivy scans are in place. Native Debian/Ubuntu (`amd64`) deployment and final release documentation remain open.
 
 ## Architecture
 

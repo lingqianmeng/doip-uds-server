@@ -9,9 +9,11 @@ deployments use the same simulator source and configuration format. The
 [M10 plan](m10_container_security_plan.md) records the implementation
 sequence, status, and completion criteria.
 
-The initial target is a 64-bit Linux system: Raspberry Pi OS on an ARM64 Pi
-or Debian on an AMD64 machine. Build and test directly on the target first;
-cross-compilation and emulated multi-platform builds are not prerequisites.
+The target for this repository is a 64-bit Linux system: native Debian or Ubuntu
+on `amd64` (plus Linux containers on `amd64`). ARM cross-compilation, ARM CI,
+and embedded board deployment (such as Raspberry Pi or CoreMP135) are
+intentionally split into a separate downstream deployment repository that
+consumes tagged releases of `doip-uds-server`.
 Use an isolated development network, not a real vehicle network. The
 simulator's deterministic SecurityAccess is not production security.
 
@@ -99,9 +101,11 @@ that `systemd` stop uses the same graceful shutdown behavior.
 - Keep the existing CMake/CTest suite and add native package and image builds
   and smoke tests in CI. Install the package in a suitable isolated Linux
   environment, exercise the service lifecycle where `systemd` is available,
-  and verify configuration upgrade/removal behavior. Verify the chosen target
-  architecture on suitable hardware or runners; report which architectures
-  were not tested rather than treating an AMD64 build as ARM64 verification.
+  and verify configuration upgrade/removal behavior. Verify the `amd64` target
+  architecture on native Debian/Ubuntu or CI runners; report any checks not
+  run in the current environment rather than overclaiming verification. ARM
+  target builds and hardware validation live in the separate ARM deployment
+  repository.
 - Run the Python tester against each locally reachable deployment for TCP
   diagnostics. On the container network it discovers the server first. Check
   UDP discovery separately, including a real LAN peer for broadcast behavior
@@ -110,7 +114,7 @@ that `systemd` stop uses the same graceful shutdown behavior.
 - The Docker CI smoke test verifies non-root execution, loopback TCP
   diagnostics, UDP unicast request/reply, and clean SIGTERM shutdown against
   the default bind address. It does not replace the two-container subnet
-  demo, ARM64, systemd, or LAN broadcast checks.
+  demo, `systemd` lifecycle, or multi-host LAN broadcast checks.
 - Run CodeQL for C++ and Python on pushes, pull requests, and a weekly
   schedule, using a manual CMake build for C++. Run Trivy against repository
   files and the image; fail for fixable HIGH and CRITICAL findings. Upload
@@ -139,8 +143,8 @@ provide compatible logical-address options.
 
 For the container, the tester container discovers the server as described in
 the M10.3 demo. On the same computer as a native service, the tester's
-default target is `127.0.0.1`. Reaching a Pi from another machine uses
-`--host` or `--discover`. A LAN peer is still needed for the separate
-broadcast checks. If
-target hardware, `systemd`, or GitHub code scanning is unavailable, record
+default target is `127.0.0.1`. Reaching a remote Linux host from another machine
+uses `--host` or `--discover`. A separate LAN peer is still needed for
+multi-host broadcast checks. If
+`systemd` or GitHub code scanning is unavailable, record
 the corresponding checks as outstanding rather than reporting them as passed.
