@@ -64,8 +64,10 @@ def main():
         if not ready:
             raise RuntimeError("Server did not start listening:\n" + "".join(output))
 
+        sigterm_sent = time.monotonic()
         process.send_signal(signal.SIGTERM)
         process.wait(timeout=5)
+        shutdown_elapsed = time.monotonic() - sigterm_sent
         reader.join(timeout=1)
         while True:
             try:
@@ -81,7 +83,20 @@ def main():
             )
         if "DoIP server stopped." not in complete_output:
             raise RuntimeError("Server did not report graceful shutdown:\n" + complete_output)
-        print("SIGTERM produced a clean server shutdown.")
+        if shutdown_elapsed >= 0.9:
+            raise RuntimeError(
+                f"Server took {shutdown_elapsed:.3f}s to exit after SIGTERM "
+                "(expected < 0.9s without waiting out startup announcements):\n"
+                + complete_output
+            )
+        if "[VAM startup] Sent 3/3" in complete_output or (
+            "[VAM startup] Warning: announcement 3/3" in complete_output
+        ):
+            raise RuntimeError(
+                "Server waited for all startup announcements despite immediate SIGTERM:\n"
+                + complete_output
+            )
+        print(f"SIGTERM produced a clean server shutdown in {shutdown_elapsed:.3f}s.")
         return 0
     except Exception as error:
         if process.poll() is None:

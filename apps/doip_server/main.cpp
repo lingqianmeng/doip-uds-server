@@ -346,17 +346,8 @@ int main(int argc, char* argv[]) {
         doip_uds::TcpListener tcp_listener(options.bind_address, options.tcp_port);
         std::signal(SIGINT, handle_interrupt);
         std::signal(SIGTERM, handle_interrupt);
-        std::cout << std::dec
-                  << "Listening for DoIP vehicle-identification requests on UDP port "
-                  << listener.port() << " and TCP connections on port " << tcp_listener.port()
-                  << ". Press Ctrl+C to stop.\n"
-                  << "ECU network bind " << options.bind_address
-                  << ", announcements to " << identity.broadcast_address << ':'
-                  << listener.port() << ".\n"
-                  << std::flush;
-        // Announcement sends are best effort and do not stop the server.
-        doip_uds::send_startup_vehicle_announcements(listener, identity);
 
+        doip_uds::StartupVehicleAnnouncer startup_announcer(identity, listener.port());
         std::exception_ptr tcp_error;
         std::atomic<bool> tcp_failed{false};
         std::thread tcp_acceptor([&] {
@@ -370,9 +361,24 @@ int main(int argc, char* argv[]) {
 
         constexpr auto kReceiveTimeout = std::chrono::milliseconds(100);
         try {
+            std::cout << std::dec
+                      << "Listening for DoIP vehicle-identification requests on UDP port "
+                      << listener.port() << " and TCP connections on port " << tcp_listener.port()
+                      << ". Press Ctrl+C to stop.\n"
+                      << "ECU network bind " << options.bind_address
+                      << ", announcements to " << startup_announcer.destination_address() << ':'
+                      << startup_announcer.destination_port() << ".\n"
+                      << std::flush;
+
             while (stop_requested == 0 && !tcp_failed.load()) {
+                // Announcement sends are best effort and do not block UDP or TCP readiness.
+                startup_announcer.send_due(listener);
+                auto receive_timeout = kReceiveTimeout;
+                if (const auto until_next = startup_announcer.time_until_next()) {
+                    receive_timeout = std::min(receive_timeout, *until_next);
+                }
                 doip_uds::process_next_vehicle_identification_request(
-                    listener, identity, kReceiveTimeout);
+                    listener, identity, receive_timeout);
             }
         } catch (...) {
             stop_requested = 1;

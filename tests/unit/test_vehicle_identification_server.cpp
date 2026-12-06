@@ -1,6 +1,8 @@
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -64,6 +66,9 @@ public:
         destinations.emplace_back(address, port);
         sent_bytes += payload.size();
         ++send_attempts;
+        if (on_send) {
+            on_send(send_attempts);
+        }
         if (send_error) {
             std::rethrow_exception(send_error);
         }
@@ -72,6 +77,7 @@ public:
     std::optional<doip_uds::UdpDatagram> incoming;
     std::exception_ptr receive_error;
     std::exception_ptr send_error;
+    std::function<void(int)> on_send;
     int send_attempts = 0;
     std::size_t sent_bytes = 0;
     std::vector<std::pair<std::string, std::uint16_t>> destinations;
@@ -161,6 +167,108 @@ TEST(VehicleIdentificationServer, BrokenSocketResponseSendStaysFatal) {
                  std::system_error);
     EXPECT_EQ(captured.str().find("Warning"), std::string::npos);
     EXPECT_EQ(transport.send_attempts, 1);
+}
+
+TEST(VehicleIdentificationServer, StartupAnnouncerSchedulesThreeAnnouncementsOnCustomPort) {
+    FakeUdpTransport transport;
+    doip_uds::EcuIdentity identity = kIdentity;
+    identity.broadcast_address = "169.254.255.255";
+    constexpr std::uint16_t kCustomPort = 18400;
+    const auto start_time = doip_uds::StartupVehicleAnnouncer::Clock::time_point{};
+
+    doip_uds::StartupVehicleAnnouncer announcer(
+        identity,
+        kCustomPort,
+        start_time,
+        std::chrono::milliseconds(200),
+        std::chrono::milliseconds(500));
+
+    EXPECT_EQ(announcer.destination_address(), "169.254.255.255");
+    EXPECT_EQ(announcer.destination_port(), kCustomPort);
+    EXPECT_FALSE(announcer.done());
+    EXPECT_EQ(announcer.time_until_next(start_time), std::chrono::milliseconds(200));
+
+    // Sub-millisecond remainder rounds up to 1 ms so callers never busy-spin.
+    const auto just_before_first =
+        start_time + std::chrono::milliseconds(199) + std::chrono::microseconds(500);
+    EXPECT_EQ(announcer.time_until_next(just_before_first), std::chrono::milliseconds(1));
+    EXPECT_FALSE(announcer.send_due(transport, just_before_first));
+    EXPECT_EQ(transport.send_attempts, 0);
+
+    CapturedStdout captured;
+    const auto first_due = start_time + std::chrono::milliseconds(200);
+    EXPECT_EQ(announcer.time_until_next(first_due), std::chrono::milliseconds(0));
+    EXPECT_TRUE(announcer.send_due(transport, first_due));
+    EXPECT_FALSE(announcer.done());
+    EXPECT_EQ(announcer.time_until_next(first_due), std::chrono::milliseconds(500));
+
+    EXPECT_FALSE(announcer.send_due(transport, first_due + std::chrono::milliseconds(499)));
+    const auto second_due = first_due + std::chrono::milliseconds(500);
+    EXPECT_TRUE(announcer.send_due(transport, second_due));
+    EXPECT_FALSE(announcer.done());
+
+    const auto third_due = second_due + std::chrono::milliseconds(500);
+    EXPECT_TRUE(announcer.send_due(transport, third_due));
+    EXPECT_TRUE(announcer.done());
+    EXPECT_EQ(announcer.time_until_next(third_due), std::nullopt);
+    EXPECT_FALSE(announcer.send_due(transport, third_due + std::chrono::seconds(1)));
+
+    ASSERT_EQ(transport.destinations.size(), 3U);
+    for (const auto& destination : transport.destinations) {
+        EXPECT_EQ(destination.first, "169.254.255.255");
+        EXPECT_EQ(destination.second, kCustomPort);
+    }
+
+    const std::string log = captured.str();
+    EXPECT_NE(log.find("[VAM startup] Sent 1/3 to 169.254.255.255:18400 VIN=WVWZZZ00000000001"),
+              std::string::npos);
+    EXPECT_NE(log.find("[VAM startup] Sent 2/3 to 169.254.255.255:18400 VIN=WVWZZZ00000000001"),
+              std::string::npos);
+    EXPECT_NE(log.find("[VAM startup] Sent 3/3 to 169.254.255.255:18400 VIN=WVWZZZ00000000001"),
+              std::string::npos);
+}
+
+TEST(VehicleIdentificationServer, StartupAnnouncerFallsBackToLimitedBroadcastWhenUnset) {
+    doip_uds::EcuIdentity identity = kIdentity;
+    identity.broadcast_address.clear();
+    const auto start_time = doip_uds::StartupVehicleAnnouncer::Clock::time_point{};
+
+    doip_uds::StartupVehicleAnnouncer announcer(
+        identity, doip_uds::kDoipUdpPort, start_time, std::chrono::milliseconds(0));
+    EXPECT_EQ(announcer.destination_address(), "255.255.255.255");
+    EXPECT_EQ(announcer.destination_port(), doip_uds::kDoipUdpPort);
+}
+
+TEST(VehicleIdentificationServer, StartupAnnouncementsStopPromptlyWhenStopRequested) {
+    FakeUdpTransport immediate_stop_transport;
+    const auto immediate_started = std::chrono::steady_clock::now();
+    doip_uds::send_startup_vehicle_announcements(
+        immediate_stop_transport, kIdentity, 18400, [] { return true; });
+    const auto immediate_elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          std::chrono::steady_clock::now() - immediate_started)
+                                          .count();
+    EXPECT_EQ(immediate_stop_transport.send_attempts, 0);
+    EXPECT_LT(immediate_elapsed_ms, 200);
+
+    FakeUdpTransport transport;
+    std::atomic<bool> stop{false};
+    transport.on_send = [&stop](int) { stop.store(true); };
+
+    CapturedStdout captured;
+    const auto started = std::chrono::steady_clock::now();
+    doip_uds::send_startup_vehicle_announcements(
+        transport, kIdentity, 18400, [&stop] { return stop.load(); });
+    const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - started)
+                                .count();
+
+    ASSERT_EQ(transport.destinations.size(), 1U);
+    EXPECT_EQ(transport.destinations.front().second, 18400);
+    // Initial delay is at most 500 ms; skipping the two 500 ms intervals keeps total well under 1 s.
+    EXPECT_LT(elapsed_ms, 900);
+    EXPECT_NE(captured.str().find("[VAM startup] Sent 1/3 to 255.255.255.255:18400"),
+              std::string::npos);
+    EXPECT_EQ(captured.str().find("[VAM startup] Sent 2/3"), std::string::npos);
 }
 
 TEST(VehicleIdentificationServer, ReceiveFailureStaysFatal) {
