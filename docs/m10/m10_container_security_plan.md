@@ -10,7 +10,10 @@ M10.2 and M10.4 sections describe their planned work and acceptance criteria.
 ## M10.1 - Define the boundary
 
 See the [M10.1 deployment boundary](m10_1_deployment_boundary.md) for the
-package, container, networking, and verification scope.
+package, container, networking, and verification scope, including an overview of
+[`amd64`, `.deb`, and `systemd`](m10_1_deployment_boundary.md#key-deployment-concepts-amd64-deb-and-systemd)
+and a side-by-side comparison of
+[Native (M10.2) vs. Docker (M10.3)](m10_1_deployment_boundary.md#why-two-deployments-native-m102-vs-docker-m103).
 
 - Build and test natively on the target first, then package the executable,
   configuration, and `systemd` service as a `.deb`. Practice installation,
