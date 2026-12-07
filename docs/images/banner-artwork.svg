@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
-  <title id="title">doip-uds-server — Isometric Automotive ECU and Ethernet Diagnostic Network Artwork</title>
-  <desc id="desc">Dark-studio isometric hardware illustration showing a simulated automotive ECU module on the left connected over glowing blue, green, and amber Ethernet DoIP and UDS diagnostic data streams through a purple packet-capture bridge to an isometric diagnostic tester console on the right.</desc>
+  <title id="title">doip-uds-server — Automotive ECU, DoIP/UDS Ethernet Network, and Diagnostic Tester Artwork</title>
+  <desc id="desc">Dark-studio isometric hardware illustration representing doip-uds-server: a holographic wireframe vehicle above a simulated automotive ECU (0x1001) on the left, glowing DoIP, UDS, and port 13400 Ethernet streams passing through a packet-capture bridge with a Wireshark-style capture lens in the center, and an isometric diagnostic tester console (0x0E00) with SecurityAccess, DTC, and container/data-block glyphs on the right.</desc>
   <defs>
     <!-- Deep studio obsidian backdrop -->
     <linearGradient id="stageBg" x1="0" y1="0" x2="1" y2="1">
@@ -10,21 +10,28 @@
     </linearGradient>
 
     <!-- Atmospheric volumetric glows -->
-    <radialGradient id="bloomEcu" cx="24%" cy="54%" r="32%">
+    <radialGradient id="bloomEcu" cx="23%" cy="52%" r="34%">
       <stop offset="0%" stop-color="#388bfd" stop-opacity="0.28"/>
       <stop offset="55%" stop-color="#2563eb" stop-opacity="0.08"/>
       <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="bloomBridge" cx="50%" cy="56%" r="28%">
-      <stop offset="0%" stop-color="#56d364" stop-opacity="0.20"/>
-      <stop offset="55%" stop-color="#a78bfa" stop-opacity="0.08"/>
+    <radialGradient id="bloomBridge" cx="50%" cy="54%" r="28%">
+      <stop offset="0%" stop-color="#56d364" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#a78bfa" stop-opacity="0.09"/>
       <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="bloomTester" cx="78%" cy="50%" r="30%">
-      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.16"/>
+    <radialGradient id="bloomTester" cx="78%" cy="50%" r="32%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.15"/>
       <stop offset="50%" stop-color="#58a6ff" stop-opacity="0.10"/>
       <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
     </radialGradient>
+
+    <!-- Vehicle wireframe gradient -->
+    <linearGradient id="carWire" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25"/>
+      <stop offset="45%" stop-color="#58a6ff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#56d364" stop-opacity="0.55"/>
+    </linearGradient>
 
     <!-- Metallic hardware surface gradients -->
     <linearGradient id="ecuTop" x1="0" y1="0" x2="1" y2="1">
@@ -80,7 +87,7 @@
 
     <!-- Soft glow filters -->
     <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -96,6 +103,10 @@
     <clipPath id="cardClip">
       <rect x="1" y="1" width="1198" height="318" rx="16"/>
     </clipPath>
+
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+    </style>
   </defs>
 
   <!-- Main clipped artwork canvas -->
@@ -106,8 +117,7 @@
     <rect x="0" y="0" width="1200" height="320" fill="url(#bloomTester)"/>
 
     <!-- Perspective Isometric Blueprint Grid -->
-    <g stroke="#1e293b" stroke-width="1" opacity="0.55">
-      <!-- Down-right isometric diagonals (2:1 slope) -->
+    <g stroke="#1e293b" stroke-width="1" opacity="0.5">
       <line x1="-80" y1="60" x2="520" y2="360"/>
       <line x1="20" y1="20" x2="700" y2="360"/>
       <line x1="140" y1="-10" x2="880" y2="360"/>
@@ -116,7 +126,6 @@
       <line x1="600" y1="-20" x2="1320" y2="340"/>
       <line x1="760" y1="-20" x2="1320" y2="260"/>
       <line x1="920" y1="-20" x2="1320" y2="180"/>
-      <!-- Down-left isometric diagonals (-2:1 slope) -->
       <line x1="280" y1="-20" x2="-120" y2="180"/>
       <line x1="440" y1="-20" x2="-120" y2="260"/>
       <line x1="600" y1="-20" x2="-120" y2="340"/>
@@ -135,6 +144,31 @@
       <polyline points="1162,20 1180,20 1180,38"/>
       <polyline points="20,282 20,300 38,300"/>
       <polyline points="1162,300 1180,300 1180,282"/>
+    </g>
+
+    <!-- ================================================================ -->
+    <!-- UPPER-LEFT: HOLOGRAPHIC AUTOMOTIVE VEHICLE WIREFRAME SILHOUETTE  -->
+    <!-- ================================================================ -->
+    <g transform="translate(56, 16)">
+      <!-- Subtle blueprint scan halo behind car -->
+      <ellipse cx="144" cy="52" rx="135" ry="30" fill="#38bdf8" opacity="0.06" filter="url(#glowWide)"/>
+      <!-- Fastback automotive body contour -->
+      <path d="M18,62 C26,53 46,47 76,43 L114,22 C138,12 178,11 210,18 L252,36 C268,42 276,51 278,62" fill="#0d1d35" fill-opacity="0.32" stroke="url(#carWire)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Greenhouse / cabin window line -->
+      <path d="M88,41 L118,24 C138,16 172,16 198,21 L232,36 Z" fill="#38bdf8" fill-opacity="0.08" stroke="#58a6ff" stroke-width="1.1" stroke-opacity="0.65"/>
+      <!-- Lower chassis sill and wheel arches -->
+      <path d="M18,62 L44,62 A15,15 0 0 1 74,62 L198,62 A15,15 0 0 1 228,62 L278,62" fill="none" stroke="url(#carWire)" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Front & rear wheel hubs -->
+      <circle cx="59" cy="62" r="10.5" fill="#070b14" fill-opacity="0.7" stroke="#58a6ff" stroke-width="1.4" stroke-opacity="0.85"/>
+      <circle cx="59" cy="62" r="3.2" fill="#58a6ff" opacity="0.8"/>
+      <circle cx="213" cy="62" r="10.5" fill="#070b14" fill-opacity="0.7" stroke="#56d364" stroke-width="1.4" stroke-opacity="0.85"/>
+      <circle cx="213" cy="62" r="3.2" fill="#56d364" opacity="0.8"/>
+      <!-- Headlight & taillight subtle gleams -->
+      <line x1="268" y1="49" x2="276" y2="52" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+      <line x1="20" y1="53" x2="27" y2="51" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/>
+      <!-- Internal vehicle Ethernet backbone dot-line dropping into the ECU -->
+      <line x1="138" y1="62" x2="138" y2="96" stroke="#58a6ff" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.75"/>
+      <circle cx="138" cy="62" r="3" fill="#58a6ff" filter="url(#glowSoft)"/>
     </g>
 
     <!-- ================================================================ -->
@@ -158,23 +192,30 @@
       <ellipse cx="0" cy="2" rx="64" ry="30" fill="#111c33" fill-opacity="0.88" stroke="#58a6ff" stroke-width="1.8"/>
       <!-- Inner core pad -->
       <ellipse cx="0" cy="-2" rx="40" ry="18.5" fill="#0b1324" stroke="#56d364" stroke-width="1.5"/>
-      <!-- Broadcast UDP arcs floating above bridge -->
-      <path d="M-22,-28 A28,14 0 0 1 22,-28" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
-      <path d="M-36,-42 A44,21 0 0 1 36,-42" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-      <path d="M-50,-56 A60,28 0 0 1 50,-56" fill="none" stroke="#fb923c" stroke-width="1.2" stroke-linecap="round" opacity="0.35"/>
-      <!-- Vertical tap beam into bridge center -->
-      <line x1="0" y1="-2" x2="0" y2="-22" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="3 3"/>
-      <circle cx="0" cy="-22" r="4" fill="#a78bfa" filter="url(#glowSoft)"/>
-      <circle cx="0" cy="-2" r="5" fill="#56d364" filter="url(#glowSoft)"/>
+
+      <!-- Broadcast UDP announcement arcs floating above bridge -->
+      <path d="M-20,-26 A26,13 0 0 1 20,-26" fill="none" stroke="#fb923c" stroke-width="1.7" stroke-linecap="round" opacity="0.9"/>
+      <path d="M-34,-40 A42,20 0 0 1 34,-40" fill="none" stroke="#fb923c" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+      <path d="M-48,-54 A58,27 0 0 1 48,-54" fill="none" stroke="#fb923c" stroke-width="1.1" stroke-linecap="round" opacity="0.32"/>
+
+      <!-- Vertical capture tap beam up to packet-inspector lens -->
+      <line x1="0" y1="-2" x2="0" y2="-84" stroke="#a78bfa" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>
+      <circle cx="0" cy="-2" r="4.8" fill="#56d364" filter="url(#glowSoft)"/>
+
+      <!-- Packet-Capture / Wireshark Fin-Wave Lens Badge -->
+      <g transform="translate(0, -108)">
+        <circle cx="0" cy="0" r="24" fill="#141126" fill-opacity="0.92" stroke="#a78bfa" stroke-width="1.6"/>
+        <circle cx="0" cy="0" r="19" fill="none" stroke="#a78bfa" stroke-width="0.7" stroke-opacity="0.35"/>
+        <!-- Minimalist fin + wave glyph (nod to Wireshark / dumpcap) -->
+        <path d="M-11,6 C-5,-8 4,-11 9,-11 C5,-4 5,2 10,6" fill="#a78bfa" fill-opacity="0.22" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-13,8 Q-6,5 0,8 T13,8" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
     </g>
 
     <!-- Crisp luminous data streams -->
     <g fill="none" stroke-linecap="round">
-      <!-- Lane 1: TCP DoIP Blue -->
       <path d="M358,204 C470,260 520,176 600,176 C680,176 730,236 838,194" stroke="url(#streamBlue)" stroke-width="2.6" filter="url(#glowSoft)"/>
-      <!-- Lane 2: UDS Green -->
       <path d="M372,196 C475,246 525,164 600,164 C675,164 728,220 826,186" stroke="url(#streamGreen)" stroke-width="2.2" filter="url(#glowSoft)"/>
-      <!-- Lane 3: UDP VAM Amber -->
       <path d="M386,188 C484,228 530,152 600,152 C670,152 724,202 814,178" stroke="url(#streamAmber)" stroke-width="1.6" stroke-dasharray="6 7" opacity="0.95"/>
     </g>
 
@@ -203,7 +244,7 @@
       <!-- Right-front chassis wall -->
       <polygon points="275,222 415,152 415,188 275,258" fill="url(#ecuRightWall)" stroke="#475569" stroke-width="1.2"/>
 
-      <!-- Left-front automotive multi-pin harness connector detail -->
+      <!-- Left-front automotive OBD/harness multi-pin connector detail -->
       <polygon points="164,174 226,205 226,225 164,194" fill="#070b14" stroke="#334155" stroke-width="1.1"/>
       <g fill="#f59e0b" opacity="0.85">
         <circle cx="176" cy="189" r="1.8"/>
@@ -219,7 +260,6 @@
       <!-- Right-front RJ45 DoIP Ethernet port -->
       <polygon points="332,202 388,174 388,198 332,226" fill="#070b14" stroke="#58a6ff" stroke-width="1.2"/>
       <polygon points="342,201 378,183 378,197 342,215" fill="#0d1d35" stroke="#38bdf8" stroke-width="0.9"/>
-      <!-- Port activity LEDs -->
       <circle cx="316" cy="221" r="2.6" fill="#fb923c" filter="url(#glowSoft)"/>
       <circle cx="399" cy="180" r="2.6" fill="#56d364" filter="url(#glowSoft)"/>
 
@@ -250,7 +290,6 @@
         <polyline points="275,134 275,116" stroke="#fb923c" opacity="0.8"/>
         <polyline points="275,170 275,188" stroke="#56d364" opacity="0.85"/>
       </g>
-      <!-- Tiny gold solder-pad vias -->
       <g fill="#fbbf24">
         <circle cx="212" cy="137" r="2.1"/>
         <circle cx="204" cy="152" r="2.1"/>
@@ -262,11 +301,10 @@
         <circle cx="275" cy="188" r="2.1"/>
       </g>
 
-      <!-- Extruded Microcontroller Silicon Die in center of PCB -->
+      <!-- Extruded Microcontroller Silicon Die -->
       <polygon points="241,152 275,169 275,176 241,159" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/>
       <polygon points="275,169 309,152 309,159 275,176" fill="#1e293b" stroke="#38bdf8" stroke-width="0.9"/>
       <polygon points="275,135 309,152 275,169 241,152" fill="url(#siliconDie)" stroke="#56d364" stroke-width="1.5"/>
-      <!-- Glowing diagnostic heartbeat etched on silicon die -->
       <polyline points="256,152 265,152 270,145 276,158 282,149 286,152 294,152" fill="none" stroke="#56d364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowSoft)"/>
 
       <!-- Four machined corner hex screws -->
@@ -279,9 +317,40 @@
     </g>
 
     <!-- ================================================================ -->
-    <!-- RIGHT-CENTER: ISOMETRIC 3D DIAGNOSTIC CONSOLE / GATEWAY NODE     -->
+    <!-- RIGHT-CENTER: ISOMETRIC 3D DIAGNOSTIC CONSOLE & UDS GLYPH TILES  -->
     <!-- ================================================================ -->
     <g>
+      <!-- Floating UDS Capability Glyph Tiles above Console (SecurityAccess, DTC, Containers/DIDs) -->
+      <g stroke-dasharray="3 3" stroke-width="1.1" opacity="0.45">
+        <line x1="864" y1="68" x2="885" y2="108" stroke="#56d364"/>
+        <line x1="925" y1="68" x2="925" y2="90" stroke="#fb923c"/>
+        <line x1="986" y1="68" x2="965" y2="108" stroke="#58a6ff"/>
+      </g>
+
+      <!-- Tile 1: SecurityAccess (0x27) Unlocked Padlock -->
+      <g transform="translate(846, 30)">
+        <rect x="0" y="0" width="36" height="36" rx="9" fill="#0b1f18" fill-opacity="0.92" stroke="#56d364" stroke-width="1.3"/>
+        <path d="M13,16 V12.5 A5,5 0 0 1 22.6,10.5" fill="none" stroke="#7ee787" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="11" y="16" width="14" height="11" rx="2.5" fill="#56d364" fill-opacity="0.2" stroke="#7ee787" stroke-width="1.6"/>
+        <circle cx="18" cy="21.5" r="1.6" fill="#7ee787"/>
+      </g>
+
+      <!-- Tile 2: DTC Diagnostics (0x19 / 0x14) Alert / Fault Glyph -->
+      <g transform="translate(907, 30)">
+        <rect x="0" y="0" width="36" height="36" rx="9" fill="#23160c" fill-opacity="0.92" stroke="#fb923c" stroke-width="1.3"/>
+        <path d="M18,9.5 L27.5,25.5 H8.5 Z" fill="#fb923c" fill-opacity="0.18" stroke="#fdba74" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="18" y1="15.5" x2="18" y2="20" stroke="#fdba74" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="18" cy="23" r="1.2" fill="#fdba74"/>
+      </g>
+
+      <!-- Tile 3: Container / Data Blocks (Docker & DIDs) -->
+      <g transform="translate(968, 30)">
+        <rect x="0" y="0" width="36" height="36" rx="9" fill="#0d1d35" fill-opacity="0.92" stroke="#58a6ff" stroke-width="1.3"/>
+        <polygon points="18,9.5 26,14 18,18.5 10,14" fill="#58a6ff" fill-opacity="0.28" stroke="#91c4ff" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="10,14 18,18.5 18,26.5 10,22" fill="#58a6ff" fill-opacity="0.12" stroke="#91c4ff" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="18,18.5 26,14 26,22 18,26.5" fill="#58a6ff" fill-opacity="0.20" stroke="#91c4ff" stroke-width="1.4" stroke-linejoin="round"/>
+      </g>
+
       <!-- Ground contact shadow -->
       <polygon points="925,116 1066,187 925,260 784,187" fill="#000000" opacity="0.65" filter="url(#shadowBlur)"/>
 
@@ -309,7 +378,7 @@
       <!-- Recessed OLED diagnostic display -->
       <polygon points="925,104 1029,156 925,208 821,156" fill="url(#testerScreen)" stroke="#58a6ff" stroke-width="1.4"/>
 
-      <!-- Subtle screen scanlines (isometric) -->
+      <!-- Subtle screen scanlines -->
       <g stroke="#1e3a5f" stroke-width="0.8" opacity="0.55">
         <line x1="847" y1="143" x2="951" y2="195"/>
         <line x1="873" y1="130" x2="977" y2="182"/>
@@ -326,13 +395,36 @@
         <line x1="916" y1="190" x2="948" y2="174" stroke="#56d364"/>
         <line x1="928" y1="196" x2="950" y2="185" stroke="#fb923c"/>
       </g>
+    </g>
 
-      <!-- Floating translucent diagnostic telemetry dot cluster above console -->
-      <g filter="url(#glowSoft)">
-        <circle cx="925" cy="70" r="3" fill="#58a6ff" opacity="0.85"/>
-        <circle cx="944" cy="62" r="2.4" fill="#56d364" opacity="0.8"/>
-        <circle cx="906" cy="64" r="2.2" fill="#fb923c" opacity="0.75"/>
-      </g>
+    <!-- ================================================================ -->
+    <!-- MINIMAL PROTOCOL & ENDPOINT MICRO-TAGS (CLEAN BOTTOM BASELINE)   -->
+    <!-- ================================================================ -->
+
+    <!-- Left: ECU logical address tag -->
+    <g transform="translate(211, 276)">
+      <rect x="0" y="0" width="128" height="24" rx="12" fill="#0d1526" fill-opacity="0.92" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+      <circle cx="14" cy="12" r="3.5" fill="#58a6ff"/>
+      <text x="25" y="16" class="mono" font-size="11.5" font-weight="600" fill="#cbd5e1">ECU · 0x1001</text>
+    </g>
+
+    <!-- Center: Minimal DoIP / UDS / :13400 pills -->
+    <g transform="translate(498, 276)">
+      <rect x="0" y="0" width="60" height="24" rx="12" fill="#0d1d35" fill-opacity="0.92" stroke="#388bfd" stroke-opacity="0.65" stroke-width="1"/>
+      <text x="30" y="16" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#91c4ff">DoIP</text>
+
+      <rect x="68" y="0" width="54" height="24" rx="12" fill="#0b2418" fill-opacity="0.92" stroke="#2ea043" stroke-opacity="0.65" stroke-width="1"/>
+      <text x="95" y="16" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#7ee787">UDS</text>
+
+      <rect x="130" y="0" width="74" height="24" rx="12" fill="#2b190d" fill-opacity="0.92" stroke="#fb923c" stroke-opacity="0.65" stroke-width="1"/>
+      <text x="167" y="16" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#fdba74">:13400</text>
+    </g>
+
+    <!-- Right: Tester logical address tag -->
+    <g transform="translate(850, 276)">
+      <rect x="0" y="0" width="150" height="24" rx="12" fill="#0d1526" fill-opacity="0.92" stroke="#56d364" stroke-opacity="0.55" stroke-width="1"/>
+      <circle cx="14" cy="12" r="3.5" fill="#56d364"/>
+      <text x="25" y="16" class="mono" font-size="11.5" font-weight="600" fill="#cbd5e1">TESTER · 0x0E00</text>
     </g>
 
     <!-- Top horizontal studio rim highlight -->
