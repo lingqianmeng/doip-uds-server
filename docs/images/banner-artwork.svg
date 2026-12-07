@@ -1,0 +1,344 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">doip-uds-server — Isometric Automotive ECU and Ethernet Diagnostic Network Artwork</title>
+  <desc id="desc">Dark-studio isometric hardware illustration showing a simulated automotive ECU module on the left connected over glowing blue, green, and amber Ethernet DoIP and UDS diagnostic data streams through a purple packet-capture bridge to an isometric diagnostic tester console on the right.</desc>
+  <defs>
+    <!-- Deep studio obsidian backdrop -->
+    <linearGradient id="stageBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="50%" stop-color="#0d1424"/>
+      <stop offset="100%" stop-color="#0a101d"/>
+    </linearGradient>
+
+    <!-- Atmospheric volumetric glows -->
+    <radialGradient id="bloomEcu" cx="24%" cy="54%" r="32%">
+      <stop offset="0%" stop-color="#388bfd" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloomBridge" cx="50%" cy="56%" r="28%">
+      <stop offset="0%" stop-color="#56d364" stop-opacity="0.20"/>
+      <stop offset="55%" stop-color="#a78bfa" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloomTester" cx="78%" cy="50%" r="30%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="#58a6ff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0d1424" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Metallic hardware surface gradients -->
+    <linearGradient id="ecuTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#283548"/>
+      <stop offset="50%" stop-color="#1b2434"/>
+      <stop offset="100%" stop-color="#121926"/>
+    </linearGradient>
+    <linearGradient id="ecuLeftWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131c2b"/>
+      <stop offset="100%" stop-color="#090e17"/>
+    </linearGradient>
+    <linearGradient id="ecuRightWall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#223044"/>
+      <stop offset="100%" stop-color="#0f1726"/>
+    </linearGradient>
+    <linearGradient id="pcbDeck" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a1f1c"/>
+      <stop offset="100%" stop-color="#07131a"/>
+    </linearGradient>
+    <linearGradient id="siliconDie" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="testerScreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a192f"/>
+      <stop offset="100%" stop-color="#06101f"/>
+    </linearGradient>
+
+    <!-- Luminous data stream gradients -->
+    <linearGradient id="streamBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#58a6ff"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="streamGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#56d364"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="streamAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="topRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#58a6ff" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#56d364" stop-opacity="0.9"/>
+      <stop offset="72%" stop-color="#fb923c" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft glow filters -->
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowWide" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="shadowBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <clipPath id="cardClip">
+      <rect x="1" y="1" width="1198" height="318" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <!-- Main clipped artwork canvas -->
+  <g clip-path="url(#cardClip)">
+    <rect x="0" y="0" width="1200" height="320" fill="url(#stageBg)"/>
+    <rect x="0" y="0" width="1200" height="320" fill="url(#bloomEcu)"/>
+    <rect x="0" y="0" width="1200" height="320" fill="url(#bloomBridge)"/>
+    <rect x="0" y="0" width="1200" height="320" fill="url(#bloomTester)"/>
+
+    <!-- Perspective Isometric Blueprint Grid -->
+    <g stroke="#1e293b" stroke-width="1" opacity="0.55">
+      <!-- Down-right isometric diagonals (2:1 slope) -->
+      <line x1="-80" y1="60" x2="520" y2="360"/>
+      <line x1="20" y1="20" x2="700" y2="360"/>
+      <line x1="140" y1="-10" x2="880" y2="360"/>
+      <line x1="280" y1="-20" x2="1040" y2="360"/>
+      <line x1="440" y1="-20" x2="1200" y2="360"/>
+      <line x1="600" y1="-20" x2="1320" y2="340"/>
+      <line x1="760" y1="-20" x2="1320" y2="260"/>
+      <line x1="920" y1="-20" x2="1320" y2="180"/>
+      <!-- Down-left isometric diagonals (-2:1 slope) -->
+      <line x1="280" y1="-20" x2="-120" y2="180"/>
+      <line x1="440" y1="-20" x2="-120" y2="260"/>
+      <line x1="600" y1="-20" x2="-120" y2="340"/>
+      <line x1="760" y1="-20" x2="0" y2="360"/>
+      <line x1="920" y1="-20" x2="160" y2="360"/>
+      <line x1="1080" y1="-20" x2="320" y2="360"/>
+      <line x1="1240" y1="-20" x2="480" y2="360"/>
+      <line x1="1320" y1="20" x2="640" y2="360"/>
+      <line x1="1320" y1="100" x2="800" y2="360"/>
+      <line x1="1320" y1="180" x2="960" y2="360"/>
+    </g>
+
+    <!-- Subtle viewfinder corner ticks -->
+    <g stroke="#334155" stroke-width="1.5" fill="none" opacity="0.8">
+      <polyline points="20,38 20,20 38,20"/>
+      <polyline points="1162,20 1180,20 1180,38"/>
+      <polyline points="20,282 20,300 38,300"/>
+      <polyline points="1162,300 1180,300 1180,282"/>
+    </g>
+
+    <!-- ================================================================ -->
+    <!-- CENTER: ETHERNET / DoIP DATA LANES & PACKET CAPTURE BRIDGE RING  -->
+    <!-- ================================================================ -->
+
+    <!-- Soft blurred glow under data lanes -->
+    <g fill="none" filter="url(#glowWide)" opacity="0.6">
+      <path d="M358,204 C470,260 520,176 600,176 C680,176 730,236 838,194" stroke="#38bdf8" stroke-width="9"/>
+      <path d="M372,196 C475,246 525,164 600,164 C675,164 728,220 826,186" stroke="#56d364" stroke-width="7"/>
+      <path d="M386,188 C484,228 530,152 600,152 C670,152 724,202 814,178" stroke="#fb923c" stroke-width="5"/>
+    </g>
+
+    <!-- Isometric Ethernet Bridge Ring (doipnet / Wireshark capture tap) -->
+    <g transform="translate(600, 174)">
+      <!-- Ground reflection -->
+      <ellipse cx="0" cy="46" rx="76" ry="34" fill="#000000" opacity="0.45" filter="url(#shadowBlur)"/>
+      <!-- Outer purple capture ring -->
+      <ellipse cx="0" cy="6" rx="82" ry="39" fill="#0f172a" fill-opacity="0.72" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="7 5"/>
+      <!-- Mid glowing ring -->
+      <ellipse cx="0" cy="2" rx="64" ry="30" fill="#111c33" fill-opacity="0.88" stroke="#58a6ff" stroke-width="1.8"/>
+      <!-- Inner core pad -->
+      <ellipse cx="0" cy="-2" rx="40" ry="18.5" fill="#0b1324" stroke="#56d364" stroke-width="1.5"/>
+      <!-- Broadcast UDP arcs floating above bridge -->
+      <path d="M-22,-28 A28,14 0 0 1 22,-28" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+      <path d="M-36,-42 A44,21 0 0 1 36,-42" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M-50,-56 A60,28 0 0 1 50,-56" fill="none" stroke="#fb923c" stroke-width="1.2" stroke-linecap="round" opacity="0.35"/>
+      <!-- Vertical tap beam into bridge center -->
+      <line x1="0" y1="-2" x2="0" y2="-22" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <circle cx="0" cy="-22" r="4" fill="#a78bfa" filter="url(#glowSoft)"/>
+      <circle cx="0" cy="-2" r="5" fill="#56d364" filter="url(#glowSoft)"/>
+    </g>
+
+    <!-- Crisp luminous data streams -->
+    <g fill="none" stroke-linecap="round">
+      <!-- Lane 1: TCP DoIP Blue -->
+      <path d="M358,204 C470,260 520,176 600,176 C680,176 730,236 838,194" stroke="url(#streamBlue)" stroke-width="2.6" filter="url(#glowSoft)"/>
+      <!-- Lane 2: UDS Green -->
+      <path d="M372,196 C475,246 525,164 600,164 C675,164 728,220 826,186" stroke="url(#streamGreen)" stroke-width="2.2" filter="url(#glowSoft)"/>
+      <!-- Lane 3: UDP VAM Amber -->
+      <path d="M386,188 C484,228 530,152 600,152 C670,152 724,202 814,178" stroke="url(#streamAmber)" stroke-width="1.6" stroke-dasharray="6 7" opacity="0.95"/>
+    </g>
+
+    <!-- Luminous moving packet nodes along the lanes -->
+    <g filter="url(#glowSoft)">
+      <circle cx="445" cy="226" r="4.2" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+      <circle cx="512" cy="197" r="3.6" fill="#dcfce7" stroke="#56d364" stroke-width="1.5"/>
+      <circle cx="690" cy="195" r="4.2" fill="#e0f2fe" stroke="#58a6ff" stroke-width="1.5"/>
+      <circle cx="754" cy="204" r="3.6" fill="#dcfce7" stroke="#56d364" stroke-width="1.5"/>
+      <circle cx="480" cy="195" r="3" fill="#ffedd5" stroke="#fb923c" stroke-width="1.2"/>
+      <circle cx="722" cy="184" r="3" fill="#ffedd5" stroke="#fb923c" stroke-width="1.2"/>
+    </g>
+
+    <!-- ================================================================ -->
+    <!-- LEFT-CENTER: ISOMETRIC 3D AUTOMOTIVE ECU HARDWARE MODULE         -->
+    <!-- ================================================================ -->
+    <g>
+      <!-- Ground contact shadow -->
+      <polygon points="275,112 426,188 275,268 124,188" fill="#000000" opacity="0.68" filter="url(#shadowBlur)"/>
+
+      <!-- Subtle underglow halo -->
+      <polygon points="275,258 415,188 415,193 275,263 135,193 135,188" fill="#38bdf8" opacity="0.22"/>
+
+      <!-- Left-front chassis wall -->
+      <polygon points="135,152 275,222 275,258 135,188" fill="url(#ecuLeftWall)" stroke="#334155" stroke-width="1.2"/>
+      <!-- Right-front chassis wall -->
+      <polygon points="275,222 415,152 415,188 275,258" fill="url(#ecuRightWall)" stroke="#475569" stroke-width="1.2"/>
+
+      <!-- Left-front automotive multi-pin harness connector detail -->
+      <polygon points="164,174 226,205 226,225 164,194" fill="#070b14" stroke="#334155" stroke-width="1.1"/>
+      <g fill="#f59e0b" opacity="0.85">
+        <circle cx="176" cy="189" r="1.8"/>
+        <circle cx="186" cy="194" r="1.8"/>
+        <circle cx="196" cy="199" r="1.8"/>
+        <circle cx="206" cy="204" r="1.8"/>
+        <circle cx="216" cy="209" r="1.8"/>
+      </g>
+      <!-- Front status LEDs -->
+      <circle cx="246" cy="224" r="2.8" fill="#56d364" filter="url(#glowSoft)"/>
+      <circle cx="258" cy="230" r="2.8" fill="#58a6ff" filter="url(#glowSoft)"/>
+
+      <!-- Right-front RJ45 DoIP Ethernet port -->
+      <polygon points="332,202 388,174 388,198 332,226" fill="#070b14" stroke="#58a6ff" stroke-width="1.2"/>
+      <polygon points="342,201 378,183 378,197 342,215" fill="#0d1d35" stroke="#38bdf8" stroke-width="0.9"/>
+      <!-- Port activity LEDs -->
+      <circle cx="316" cy="221" r="2.6" fill="#fb923c" filter="url(#glowSoft)"/>
+      <circle cx="399" cy="180" r="2.6" fill="#56d364" filter="url(#glowSoft)"/>
+
+      <!-- Top anodized aluminum chassis plate -->
+      <polygon points="275,82 415,152 275,222 135,152" fill="url(#ecuTop)" stroke="#64748b" stroke-width="1.3"/>
+
+      <!-- Machined aluminum heatsink ribs along back shoulders -->
+      <g stroke="#3b4d68" stroke-width="2" stroke-linecap="round" opacity="0.75">
+        <line x1="172" y1="142" x2="210" y2="123"/>
+        <line x1="184" y1="148" x2="222" y2="129"/>
+        <line x1="196" y1="154" x2="234" y2="135"/>
+        <line x1="316" y1="115" x2="354" y2="134"/>
+        <line x1="304" y1="121" x2="342" y2="140"/>
+        <line x1="292" y1="127" x2="330" y2="146"/>
+      </g>
+
+      <!-- Recessed precision PCB window -->
+      <polygon points="275,108 363,152 275,196 187,152" fill="url(#pcbDeck)" stroke="#38bdf8" stroke-width="1.3" stroke-opacity="0.75"/>
+
+      <!-- Isometric PCB copper/cyan/emerald micro-traces -->
+      <g fill="none" stroke-width="1.4" stroke-linecap="round">
+        <polyline points="246,140 226,130 212,137" stroke="#58a6ff" opacity="0.9"/>
+        <polyline points="240,152 204,152" stroke="#56d364" opacity="0.85"/>
+        <polyline points="248,164 230,173 246,181" stroke="#fb923c" opacity="0.85"/>
+        <polyline points="304,140 326,129 342,137" stroke="#56d364" opacity="0.9"/>
+        <polyline points="310,152 346,152" stroke="#58a6ff" opacity="0.9"/>
+        <polyline points="302,164 322,174 306,182" stroke="#58a6ff" opacity="0.85"/>
+        <polyline points="275,134 275,116" stroke="#fb923c" opacity="0.8"/>
+        <polyline points="275,170 275,188" stroke="#56d364" opacity="0.85"/>
+      </g>
+      <!-- Tiny gold solder-pad vias -->
+      <g fill="#fbbf24">
+        <circle cx="212" cy="137" r="2.1"/>
+        <circle cx="204" cy="152" r="2.1"/>
+        <circle cx="246" cy="181" r="2.1"/>
+        <circle cx="342" cy="137" r="2.1"/>
+        <circle cx="346" cy="152" r="2.1"/>
+        <circle cx="306" cy="182" r="2.1"/>
+        <circle cx="275" cy="116" r="2.1"/>
+        <circle cx="275" cy="188" r="2.1"/>
+      </g>
+
+      <!-- Extruded Microcontroller Silicon Die in center of PCB -->
+      <polygon points="241,152 275,169 275,176 241,159" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/>
+      <polygon points="275,169 309,152 309,159 275,176" fill="#1e293b" stroke="#38bdf8" stroke-width="0.9"/>
+      <polygon points="275,135 309,152 275,169 241,152" fill="url(#siliconDie)" stroke="#56d364" stroke-width="1.5"/>
+      <!-- Glowing diagnostic heartbeat etched on silicon die -->
+      <polyline points="256,152 265,152 270,145 276,158 282,149 286,152 294,152" fill="none" stroke="#56d364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowSoft)"/>
+
+      <!-- Four machined corner hex screws -->
+      <g fill="#0f172a" stroke="#64748b" stroke-width="1.2">
+        <ellipse cx="275" cy="94" rx="5.5" ry="3"/>
+        <ellipse cx="395" cy="152" rx="5.5" ry="3"/>
+        <ellipse cx="275" cy="210" rx="5.5" ry="3"/>
+        <ellipse cx="155" cy="152" rx="5.5" ry="3"/>
+      </g>
+    </g>
+
+    <!-- ================================================================ -->
+    <!-- RIGHT-CENTER: ISOMETRIC 3D DIAGNOSTIC CONSOLE / GATEWAY NODE     -->
+    <!-- ================================================================ -->
+    <g>
+      <!-- Ground contact shadow -->
+      <polygon points="925,116 1066,187 925,260 784,187" fill="#000000" opacity="0.65" filter="url(#shadowBlur)"/>
+
+      <!-- Left-front chassis wall -->
+      <polygon points="795,154 925,219 925,250 795,185" fill="url(#ecuLeftWall)" stroke="#334155" stroke-width="1.2"/>
+      <!-- Right-front chassis wall -->
+      <polygon points="925,219 1055,154 1055,185 925,250" fill="url(#ecuRightWall)" stroke="#475569" stroke-width="1.2"/>
+
+      <!-- Left-front incoming Ethernet port -->
+      <polygon points="814,172 864,197 864,217 814,192" fill="#070b14" stroke="#58a6ff" stroke-width="1.2"/>
+      <polygon points="822,179 856,196 856,208 822,191" fill="#0d1d35" stroke="#56d364" stroke-width="0.9"/>
+      <!-- Right-front telemetry vents -->
+      <g stroke="#334155" stroke-width="1.8" stroke-linecap="round">
+        <line x1="955" y1="214" x2="955" y2="227"/>
+        <line x1="969" y1="207" x2="969" y2="220"/>
+        <line x1="983" y1="200" x2="983" y2="213"/>
+        <line x1="997" y1="193" x2="997" y2="206"/>
+        <line x1="1011" y1="186" x2="1011" y2="199"/>
+      </g>
+      <circle cx="1032" cy="180" r="2.8" fill="#56d364" filter="url(#glowSoft)"/>
+
+      <!-- Top beveled console housing -->
+      <polygon points="925,89 1055,154 925,219 795,154" fill="url(#ecuTop)" stroke="#64748b" stroke-width="1.3"/>
+
+      <!-- Recessed OLED diagnostic display -->
+      <polygon points="925,104 1029,156 925,208 821,156" fill="url(#testerScreen)" stroke="#58a6ff" stroke-width="1.4"/>
+
+      <!-- Subtle screen scanlines (isometric) -->
+      <g stroke="#1e3a5f" stroke-width="0.8" opacity="0.55">
+        <line x1="847" y1="143" x2="951" y2="195"/>
+        <line x1="873" y1="130" x2="977" y2="182"/>
+        <line x1="899" y1="117" x2="1003" y2="169"/>
+      </g>
+
+      <!-- Glowing diagnostic oscilloscope waveform on OLED -->
+      <polyline points="852,158 874,158 884,142 896,170 908,148 918,162 930,136 944,166 958,154 974,154 992,154" fill="none" stroke="#58a6ff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowSoft)"/>
+      <polyline points="866,168 890,168 902,157 914,174 928,161 942,168 966,168" fill="none" stroke="#56d364" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+
+      <!-- Telemetry bar indicators along lower-right screen bezel -->
+      <g stroke-width="2.4" stroke-linecap="round">
+        <line x1="904" y1="184" x2="928" y2="172" stroke="#58a6ff"/>
+        <line x1="916" y1="190" x2="948" y2="174" stroke="#56d364"/>
+        <line x1="928" y1="196" x2="950" y2="185" stroke="#fb923c"/>
+      </g>
+
+      <!-- Floating translucent diagnostic telemetry dot cluster above console -->
+      <g filter="url(#glowSoft)">
+        <circle cx="925" cy="70" r="3" fill="#58a6ff" opacity="0.85"/>
+        <circle cx="944" cy="62" r="2.4" fill="#56d364" opacity="0.8"/>
+        <circle cx="906" cy="64" r="2.2" fill="#fb923c" opacity="0.75"/>
+      </g>
+    </g>
+
+    <!-- Top horizontal studio rim highlight -->
+    <rect x="80" y="1" width="1040" height="2" fill="url(#topRim)"/>
+  </g>
+
+  <!-- Crisp outer border -->
+  <rect x="1" y="1" width="1198" height="318" rx="16" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+</svg>
