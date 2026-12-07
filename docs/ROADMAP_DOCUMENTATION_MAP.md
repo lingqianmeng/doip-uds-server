@@ -54,7 +54,7 @@ in the [M10 container and security plan](m10/m10_container_security_plan.md).
 | Roadmap step | Guide | Status |
 |---|---|---|
 | M10.2 — Native Debian/Ubuntu deployment | [m10_container_security_plan](m10/m10_container_security_plan.md) | Upcoming. The plan describes the `amd64` `.deb` package and `systemd` service. |
-| M10.4 — Security scanning and release documentation | [m10_4_security_scanning](m10/m10_4_security_scanning.md) | In progress. PR #48 added CodeQL and Trivy; PRs #49 and #50 added downloadable reports. Final release docs remain open until M10.2 is complete. |
+| M10.4 — Security scanning and release documentation | [m10_4_security_scanning](m10/m10_4_security_scanning.md) and [m10_4_repo_automation](m10/m10_4_repo_automation.md) | In progress. PR #48 added CodeQL and Trivy; PRs #49 and #50 added downloadable reports. Issue #74 adds Dependabot, release-notes config, and repository settings documented in `m10_4_repo_automation`. Final release docs remain open until M10.2 is complete. |
 
 M5 through M9 were
 each delivered as one milestone in two sub-milestones: a boundary-definition
