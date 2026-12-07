@@ -1,11 +1,18 @@
-# doip-uds-server
+<p align="center">
+  <img alt="doip-uds-server — Isometric Automotive ECU and Ethernet DoIP/UDS Diagnostic Network" src="docs/images/banner-artwork.svg" width="100%">
+</p>
 
-[![CI](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml)
-[![Trivy Security Scan](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml/badge.svg)](https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml)<br>
-![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
-[![Docker](https://img.shields.io/badge/Docker-amd64-2496ED?logo=docker&logoColor=white)](#quick-start-docker-demo)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+<h1 align="center">doip-uds-server</h1>
+
+<p align="center">
+  <a href="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml"><img alt="Trivy Security Scan" src="https://github.com/lingqianmeng/doip-uds-server/actions/workflows/trivy.yml/badge.svg"></a>
+  <br>
+  <img alt="C++17" src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white">
+  <a href="#quick-start-docker-demo"><img alt="Docker" src="https://img.shields.io/badge/Docker-amd64-2496ED?logo=docker&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-green"></a>
+</p>
 
 A C++17 project for building a simulated ECU diagnostic server using DoIP (ISO 13400-2) and UDS (ISO 14229-1), targeting native Linux/Ubuntu (`amd64`) and Docker. ARM CI and embedded-board deployment are maintained in a separate downstream deployment repository.
 
