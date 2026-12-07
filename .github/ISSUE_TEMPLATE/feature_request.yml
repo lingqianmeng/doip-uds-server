@@ -1,0 +1,31 @@
+name: Feature request
+description: Propose a protocol, packaging, CI, or tooling improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Note: This repository targets native Linux/Ubuntu (`amd64`) and Docker (`amd64`). ARM cross-compilation, ARM CI, and embedded-board deployment live in a separate downstream repository.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this solve or what capability is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the desired behavior, CLI/config interface, or workflow change.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we verify this change is complete?
+      placeholder: |
+        - [ ] Unit/integration tests cover the new behavior
+        - [ ] Relevant docs updated
+        - [ ] CI, CodeQL, and Trivy pass
