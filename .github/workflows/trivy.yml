@@ -21,7 +21,7 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Scan filesystem (console log)
         uses: aquasecurity/trivy-action@v0.36.0
@@ -51,7 +51,7 @@ jobs:
 
       - name: Upload filesystem SARIF artifact
         if: always() && hashFiles('trivy-filesystem.sarif') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-filesystem-sarif
           path: trivy-filesystem.sarif
@@ -76,7 +76,7 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build image
         run: docker build --tag doip-uds-server:trivy .
@@ -109,7 +109,7 @@ jobs:
 
       - name: Upload image SARIF artifact
         if: always() && hashFiles('trivy-image.sarif') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-image-sarif
           path: trivy-image.sarif
