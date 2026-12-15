@@ -130,6 +130,15 @@ struct TcpListener::Impl {
             throw std::invalid_argument("bind address must be a valid IPv4 address");
         }
 
+#ifndef _WIN32
+        // Allow restarting while old connections are in TIME_WAIT.
+        const int reuse_address = 1;
+        if (setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &reuse_address,
+                       sizeof(reuse_address)) != 0) {
+            throw_socket_error("setsockopt(SO_REUSEADDR)", last_socket_error());
+        }
+#endif
+
         if (::bind(socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
             throw_socket_error("bind", last_socket_error());
         }

@@ -135,6 +135,25 @@ TEST(TcpListener, CanSharePortNumberWithUdpListener) {
     EXPECT_EQ(tcp_listener.port(), udp_listener.port());
 }
 
+TEST(TcpListener, CanRebindImmediatelyAfterServerClosesActiveConnection) {
+    std::uint16_t port = 0;
+    ClientSocket client;
+    {
+        doip_uds::TcpListener listener("127.0.0.1", 0);
+        port = listener.port();
+        client.connect_to(port);
+        auto accepted = listener.accept_for(std::chrono::seconds(1));
+        ASSERT_TRUE(accepted.has_value());
+        // The server closes first, which leaves its side of the connection in TIME_WAIT.
+    }
+    client.close();
+
+    EXPECT_NO_THROW({
+        doip_uds::TcpListener restarted("127.0.0.1", port);
+        EXPECT_EQ(restarted.port(), port);
+    });
+}
+
 TEST(TcpListener, AcceptForReturnsNulloptAfterTimeout) {
     doip_uds::TcpListener listener("127.0.0.1", 0);
 
