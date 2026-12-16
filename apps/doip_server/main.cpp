@@ -29,6 +29,8 @@ namespace {
 
 volatile std::sig_atomic_t stop_requested = 0;
 
+constexpr std::size_t kMaxTcpClients = 32;
+
 struct ServerOptions {
     std::string config_path{"config/ecu_config.json"};
     std::string bind_address{"0.0.0.0"};
@@ -231,14 +233,27 @@ void accept_tcp_connections(doip_uds::TcpListener& listener,
                             doip_uds::UdsDtcStore& dtcs,
                             const std::atomic<bool>& tcp_failed) {
     std::vector<TcpClientSession> connections;
-    constexpr auto kAcceptTimeout = std::chrono::milliseconds(100);
+    constexpr auto kWaitTimeout = std::chrono::milliseconds(100);
 
     while (stop_requested == 0 && !tcp_failed.load()) {
-        auto connection = listener.accept_for(kAcceptTimeout);
+        std::vector<const doip_uds::TcpConnection*> watched;
+        watched.reserve(connections.size());
+        for (const auto& client : connections) {
+            watched.push_back(&client.connection);
+        }
+        listener.wait_for_activity(watched, kWaitTimeout);
+
+        auto connection = listener.accept_for(std::chrono::milliseconds::zero());
         if (connection) {
-            std::cout << "[TCP] Accepted client " << connection->peer_address() << ':'
-                      << connection->peer_port() << '\n';
-            connections.push_back({std::move(*connection), {}, {}, false});
+            if (connections.size() >= kMaxTcpClients) {
+                std::cerr << "[TCP] Rejecting client " << connection->peer_address() << ':'
+                          << connection->peer_port() << ": limit of " << kMaxTcpClients
+                          << " concurrent clients reached\n";
+            } else {
+                std::cout << "[TCP] Accepted client " << connection->peer_address() << ':'
+                          << connection->peer_port() << '\n';
+                connections.push_back({std::move(*connection), {}, {}, false});
+            }
         }
 
         for (auto& client : connections) {

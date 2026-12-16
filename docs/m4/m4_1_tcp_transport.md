@@ -15,15 +15,21 @@ is destroyed. `is_connected()` checks for peer closure without consuming any
 additional bytes from the socket. M4.2's `receive_message_for()` reads and
 buffers incoming DoIP frames; see the [m4_2_tcp_message_framing](m4_2_tcp_message_framing.md).
 
-The listener polls with a 100 ms interval. Calling `shutdown()` causes a
-waiting `accept_for()` to return within approximately one poll interval. Socket
+The listener waits with `poll()` (`WSAPoll()` on Windows) in intervals of at most
+100 ms. Calling `shutdown()` causes a waiting `accept_for()` to return within
+approximately one poll interval. `wait_for_activity()` waits on the listener and
+a set of connections together, so the server handles a request as soon as it
+arrives instead of waiting for the next accept poll. Accepted sockets get a
+bounded send timeout (3 seconds), and `send_message()` fails with
+`std::system_error` if a stalled peer does not drain the data in time. Socket
 setup, accept, and connection-state errors are reported as
 `std::system_error`; invalid bind addresses and negative timeouts are rejected
 with `std::invalid_argument`.
 
 ## Client/session policy
 
-The server accepts and tracks multiple concurrent TCP clients. Each accepted
+The server accepts and tracks up to 32 concurrent TCP clients. Further
+connections are accepted and closed immediately, with a log line. Each accepted
 socket has an independent `TcpConnection` lifetime; when a disconnect is
 observable, the server logs and releases that connection without dropping the
 others. M4.2 adds framing, M4.3 handles routing activation and tracks the
