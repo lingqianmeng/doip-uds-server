@@ -187,10 +187,19 @@ TEST(TcpConnection, SendToStalledPeerFailsInsteadOfBlockingForever) {
     auto accepted = listener.accept_for(std::chrono::seconds(1));
     ASSERT_TRUE(accepted.has_value());
 
-    // The client never reads, so the kernel buffers fill and send() must time out.
-    const std::vector<std::uint8_t> payload(doip_uds::kMaxDoipTcpPayloadSize, 0);
+    // The client never reads, so repeated sends fill the kernel buffers and must time out.
+    const std::vector<std::uint8_t> payload(256U * 1024U, 0);
     const auto started = std::chrono::steady_clock::now();
-    EXPECT_THROW(accepted->send_message(0x8001, payload), std::system_error);
+    bool timed_out = false;
+    for (int i = 0; i < 256; ++i) {
+        try {
+            accepted->send_message(0x8001, payload);
+        } catch (const std::system_error&) {
+            timed_out = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(timed_out);
     EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(8));
 }
 

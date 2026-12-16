@@ -24,6 +24,7 @@ constexpr SocketHandle kInvalidSocket = INVALID_SOCKET;
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 using SocketHandle = int;
 constexpr SocketHandle kInvalidSocket = -1;
@@ -65,6 +66,18 @@ int poll_readable(SocketHandle socket, std::chrono::milliseconds timeout) {
     return poll_descriptors(&descriptor, 1, timeout);
 }
 
+int last_socket_error() noexcept {
+#ifdef _WIN32
+    return WSAGetLastError();
+#else
+    return errno;
+#endif
+}
+
+[[noreturn]] void throw_socket_error(const char* operation, int error) {
+    throw std::system_error(error, std::system_category(), operation);
+}
+
 void set_send_timeout(SocketHandle socket) {
     const auto milliseconds =
         std::chrono::duration_cast<std::chrono::milliseconds>(kSendTimeout).count();
@@ -80,27 +93,8 @@ void set_send_timeout(SocketHandle socket) {
                    SO_SNDTIMEO,
                    reinterpret_cast<const char*>(&timeout),
                    sizeof(timeout)) != 0) {
-        throw std::system_error(
-#ifdef _WIN32
-            WSAGetLastError(),
-#else
-            errno,
-#endif
-            std::system_category(),
-            "setsockopt(SO_SNDTIMEO)");
+        throw_socket_error("setsockopt(SO_SNDTIMEO)", last_socket_error());
     }
-}
-
-int last_socket_error() noexcept {
-#ifdef _WIN32
-    return WSAGetLastError();
-#else
-    return errno;
-#endif
-}
-
-[[noreturn]] void throw_socket_error(const char* operation, int error) {
-    throw std::system_error(error, std::system_category(), operation);
 }
 
 void close_socket(SocketHandle socket) noexcept {
@@ -551,13 +545,16 @@ bool TcpListener::wait_for_activity(const std::vector<const TcpConnection*>& con
     }
 
     const auto has_complete_buffered_message = [](const auto& state) {
+        if (state.peer_closed && !state.receive_buffer.empty()) {
+            return true;  // Let receive_message_for report incomplete-message close.
+        }
         if (state.receive_buffer.size() < kDoipGenericHeaderSize) {
             return false;
         }
         const auto header =
             decode_doip_header(state.receive_buffer.data(), state.receive_buffer.size());
-        if (!header) {
-            return true;  // Let receive_message_for report the invalid header.
+        if (!header || header->payload_length > kMaxDoipTcpPayloadSize) {
+            return true;  // Let receive_message_for report the invalid or oversized header.
         }
         return state.receive_buffer.size() >=
                kDoipGenericHeaderSize + static_cast<std::size_t>(header->payload_length);
@@ -567,7 +564,7 @@ bool TcpListener::wait_for_activity(const std::vector<const TcpConnection*>& con
     descriptors.reserve(connections.size() + 1);
     descriptors.push_back(make_read_descriptor(impl_->socket));
     for (const auto* connection : connections) {
-        if (!connection->impl_ || connection->impl_->socket == kInvalidSocket) {
+        if (!connection || !connection->impl_ || connection->impl_->socket == kInvalidSocket) {
             continue;
         }
         if (has_complete_buffered_message(*connection->impl_)) {

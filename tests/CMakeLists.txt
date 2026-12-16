@@ -40,6 +40,15 @@ add_test(
 )
 set_tests_properties(PythonDoipTesterIntegration PROPERTIES TIMEOUT 45)
 
+add_test(
+  NAME TcpClientLimitIntegration
+  COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/integration/test_tcp_client_limit.py
+    --server $<TARGET_FILE:doip_server>
+    --config ${PROJECT_SOURCE_DIR}/config/ecu_config.json
+)
+set_tests_properties(TcpClientLimitIntegration PROPERTIES TIMEOUT 20)
+
 if(UNIX)
   add_test(
     NAME ServerSigtermShutdown
