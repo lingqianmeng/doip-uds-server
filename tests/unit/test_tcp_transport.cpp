@@ -6,6 +6,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -152,6 +153,45 @@ TEST(TcpListener, CanRebindImmediatelyAfterServerClosesActiveConnection) {
         doip_uds::TcpListener restarted("127.0.0.1", port);
         EXPECT_EQ(restarted.port(), port);
     });
+}
+
+TEST(TcpListener, WaitForActivityWakesPromptlyWhenConnectionHasData) {
+    doip_uds::TcpListener listener("127.0.0.1", 0);
+    ClientSocket client;
+    client.connect_to(listener.port());
+    auto accepted = listener.accept_for(std::chrono::seconds(1));
+    ASSERT_TRUE(accepted.has_value());
+    const std::vector<const doip_uds::TcpConnection*> watched{&*accepted};
+
+    EXPECT_FALSE(listener.wait_for_activity(watched, std::chrono::milliseconds(20)));
+
+    const auto message = make_message(0x0005, {0x0E, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00});
+    client.send_bytes(message, 0, message.size());
+    const auto started = std::chrono::steady_clock::now();
+    EXPECT_TRUE(listener.wait_for_activity(watched, std::chrono::seconds(1)));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::milliseconds(50));
+}
+
+TEST(TcpListener, WaitForActivityReportsPendingClient) {
+    doip_uds::TcpListener listener("127.0.0.1", 0);
+    ClientSocket client;
+    client.connect_to(listener.port());
+
+    EXPECT_TRUE(listener.wait_for_activity({}, std::chrono::seconds(1)));
+}
+
+TEST(TcpConnection, SendToStalledPeerFailsInsteadOfBlockingForever) {
+    doip_uds::TcpListener listener("127.0.0.1", 0);
+    ClientSocket client;
+    client.connect_to(listener.port());
+    auto accepted = listener.accept_for(std::chrono::seconds(1));
+    ASSERT_TRUE(accepted.has_value());
+
+    // The client never reads, so the kernel buffers fill and send() must time out.
+    const std::vector<std::uint8_t> payload(doip_uds::kMaxDoipTcpPayloadSize, 0);
+    const auto started = std::chrono::steady_clock::now();
+    EXPECT_THROW(accepted->send_message(0x8001, payload), std::system_error);
+    EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(8));
 }
 
 TEST(TcpListener, AcceptForReturnsNulloptAfterTimeout) {

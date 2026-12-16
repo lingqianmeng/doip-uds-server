@@ -23,7 +23,7 @@ constexpr SocketHandle kInvalidSocket = INVALID_SOCKET;
 #include <arpa/inet.h>
 #include <cerrno>
 #include <netinet/in.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 using SocketHandle = int;
@@ -143,10 +143,6 @@ struct UdpListener::Impl {
                                                   *timeout_duration)
                                   : std::nullopt;
         while (!stopped.load()) {
-            fd_set read_set;
-            FD_ZERO(&read_set);
-            FD_SET(socket, &read_set);
-            timeval timeout{};
             auto wait_duration = kReceivePollInterval;
             if (deadline) {
                 const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -154,13 +150,17 @@ struct UdpListener::Impl {
                 wait_duration = std::max(std::chrono::milliseconds::zero(),
                                           std::min(wait_duration, remaining));
             }
-            timeout.tv_sec = static_cast<long>(wait_duration.count() / 1000);
-            timeout.tv_usec = static_cast<long>((wait_duration.count() % 1000) * 1000);
 
 #ifdef _WIN32
-            const int ready = select(0, &read_set, nullptr, nullptr, &timeout);
+            WSAPOLLFD descriptor{};
+            descriptor.fd = socket;
+            descriptor.events = POLLIN;
+            const int ready = WSAPoll(&descriptor, 1, static_cast<int>(wait_duration.count()));
 #else
-            const int ready = select(socket + 1, &read_set, nullptr, nullptr, &timeout);
+            pollfd descriptor{};
+            descriptor.fd = socket;
+            descriptor.events = POLLIN;
+            const int ready = ::poll(&descriptor, 1, static_cast<int>(wait_duration.count()));
 #endif
             if (ready == 0) {
                 if (deadline && std::chrono::steady_clock::now() >= *deadline) {
@@ -174,7 +174,7 @@ struct UdpListener::Impl {
                     continue;
                 }
 #endif
-                throw_socket_error("select", last_socket_error());
+                throw_socket_error("poll", last_socket_error());
             }
             if (stopped.load()) {
                 return std::nullopt;

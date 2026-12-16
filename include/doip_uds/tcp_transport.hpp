@@ -65,6 +65,12 @@ public:
     /// Socket failures throw std::system_error.
     std::optional<TcpConnection> accept_for(std::chrono::milliseconds timeout);
 
+    /// Waits until a client is pending, any of the given connections has readable
+    /// or buffered data, shutdown was requested, or the timeout (capped at
+    /// approximately 100 ms) elapses. Returns true when something may be ready.
+    bool wait_for_activity(const std::vector<const TcpConnection*>& connections,
+                           std::chrono::milliseconds timeout);
+
     /// Requests shutdown; a blocked accept_for returns within approximately 100 ms.
     void shutdown() noexcept;
 

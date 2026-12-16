@@ -22,7 +22,7 @@ constexpr SocketHandle kInvalidSocket = INVALID_SOCKET;
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 using SocketHandle = int;
@@ -33,7 +33,63 @@ namespace doip_uds {
 namespace {
 
 constexpr auto kAcceptPollInterval = std::chrono::milliseconds(100);
+constexpr auto kSendTimeout = std::chrono::seconds(3);
 constexpr std::size_t kTcpReadBufferSize = 4096;
+
+#ifdef _WIN32
+using PollDescriptor = WSAPOLLFD;
+#else
+using PollDescriptor = pollfd;
+#endif
+
+int poll_descriptors(PollDescriptor* descriptors,
+                     std::size_t count,
+                     std::chrono::milliseconds timeout) {
+    const auto timeout_ms = static_cast<int>(timeout.count());
+#ifdef _WIN32
+    return WSAPoll(descriptors, static_cast<ULONG>(count), timeout_ms);
+#else
+    return ::poll(descriptors, static_cast<nfds_t>(count), timeout_ms);
+#endif
+}
+
+PollDescriptor make_read_descriptor(SocketHandle socket) {
+    PollDescriptor descriptor{};
+    descriptor.fd = socket;
+    descriptor.events = POLLIN;
+    return descriptor;
+}
+
+int poll_readable(SocketHandle socket, std::chrono::milliseconds timeout) {
+    auto descriptor = make_read_descriptor(socket);
+    return poll_descriptors(&descriptor, 1, timeout);
+}
+
+void set_send_timeout(SocketHandle socket) {
+    const auto milliseconds =
+        std::chrono::duration_cast<std::chrono::milliseconds>(kSendTimeout).count();
+#ifdef _WIN32
+    const DWORD timeout = static_cast<DWORD>(milliseconds);
+#else
+    timeval timeout{};
+    timeout.tv_sec = static_cast<time_t>(milliseconds / 1000);
+    timeout.tv_usec = static_cast<suseconds_t>((milliseconds % 1000) * 1000);
+#endif
+    if (setsockopt(socket,
+                   SOL_SOCKET,
+                   SO_SNDTIMEO,
+                   reinterpret_cast<const char*>(&timeout),
+                   sizeof(timeout)) != 0) {
+        throw std::system_error(
+#ifdef _WIN32
+            WSAGetLastError(),
+#else
+            errno,
+#endif
+            std::system_category(),
+            "setsockopt(SO_SNDTIMEO)");
+    }
+}
 
 int last_socket_error() noexcept {
 #ifdef _WIN32
@@ -161,24 +217,13 @@ struct TcpListener::Impl {
     std::optional<TcpConnection> accept_for(std::chrono::milliseconds timeout) {
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (!stopped.load()) {
-            fd_set read_set;
-            FD_ZERO(&read_set);
-            FD_SET(socket, &read_set);
-
             const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
                 deadline - std::chrono::steady_clock::now());
             const auto wait_duration =
                 std::max(std::chrono::milliseconds::zero(),
                          std::min(kAcceptPollInterval, remaining));
-            timeval wait_time{};
-            wait_time.tv_sec = static_cast<long>(wait_duration.count() / 1000);
-            wait_time.tv_usec = static_cast<long>((wait_duration.count() % 1000) * 1000);
 
-#ifdef _WIN32
-            const int ready = select(0, &read_set, nullptr, nullptr, &wait_time);
-#else
-            const int ready = select(socket + 1, &read_set, nullptr, nullptr, &wait_time);
-#endif
+            const int ready = poll_readable(socket, wait_duration);
             if (ready == 0) {
                 if (std::chrono::steady_clock::now() >= deadline) {
                     return std::nullopt;
@@ -191,7 +236,7 @@ struct TcpListener::Impl {
                     continue;
                 }
 #endif
-                throw_socket_error("select", last_socket_error());
+                throw_socket_error("poll", last_socket_error());
             }
             if (stopped.load()) {
                 return std::nullopt;
@@ -228,6 +273,7 @@ struct TcpListener::Impl {
             auto connection = std::make_unique<TcpConnection::Impl>();
             connection->socket = client;
             connection->initialize_winsock();
+            set_send_timeout(client);
             char peer_address[INET_ADDRSTRLEN]{};
             if (inet_ntop(AF_INET, &peer.sin_addr, peer_address, sizeof(peer_address)) == nullptr) {
                 throw_socket_error("inet_ntop", last_socket_error());
@@ -256,15 +302,7 @@ bool TcpConnection::is_connected() const {
         return true;
     }
 
-    fd_set read_set;
-    FD_ZERO(&read_set);
-    FD_SET(impl_->socket, &read_set);
-    timeval no_wait{};
-#ifdef _WIN32
-    const int ready = select(0, &read_set, nullptr, nullptr, &no_wait);
-#else
-    const int ready = select(impl_->socket + 1, &read_set, nullptr, nullptr, &no_wait);
-#endif
+    const int ready = poll_readable(impl_->socket, std::chrono::milliseconds::zero());
     if (ready == 0) {
         return true;
     }
@@ -274,7 +312,7 @@ bool TcpConnection::is_connected() const {
             return true;
         }
 #endif
-        throw_socket_error("select", last_socket_error());
+        throw_socket_error("poll", last_socket_error());
     }
 
     char byte{};
@@ -350,23 +388,13 @@ std::optional<std::vector<std::uint8_t>> TcpConnection::receive_message_for(
             throw std::runtime_error("TCP peer closed before a complete DoIP message was received");
         }
 
-        fd_set read_set;
-        FD_ZERO(&read_set);
-        FD_SET(impl_->socket, &read_set);
         const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
             deadline - std::chrono::steady_clock::now());
         const auto wait_duration =
             std::max(std::chrono::milliseconds::zero(),
                      std::min(kAcceptPollInterval, remaining));
-        timeval wait_time{};
-        wait_time.tv_sec = static_cast<long>(wait_duration.count() / 1000);
-        wait_time.tv_usec = static_cast<long>((wait_duration.count() % 1000) * 1000);
 
-#ifdef _WIN32
-        const int ready = select(0, &read_set, nullptr, nullptr, &wait_time);
-#else
-        const int ready = select(impl_->socket + 1, &read_set, nullptr, nullptr, &wait_time);
-#endif
+        const int ready = poll_readable(impl_->socket, wait_duration);
         if (ready == 0) {
             if (std::chrono::steady_clock::now() >= deadline) {
                 return std::nullopt;
@@ -379,7 +407,7 @@ std::optional<std::vector<std::uint8_t>> TcpConnection::receive_message_for(
                 continue;
             }
 #endif
-            throw_socket_error("select", last_socket_error());
+            throw_socket_error("poll", last_socket_error());
         }
 
 #ifdef _WIN32
@@ -442,7 +470,17 @@ void TcpConnection::send_message(std::uint16_t payload_type,
     message.insert(message.end(), payload.begin(), payload.end());
 
     std::size_t offset = 0;
+    const auto send_deadline = std::chrono::steady_clock::now() + kSendTimeout;
     while (offset < message.size()) {
+        if (std::chrono::steady_clock::now() >= send_deadline) {
+            throw_socket_error("send",
+#ifdef _WIN32
+                               WSAETIMEDOUT
+#else
+                               ETIMEDOUT
+#endif
+            );
+        }
 #ifdef _WIN32
         const int sent = send(impl_->socket,
                               reinterpret_cast<const char*>(message.data() + offset),
@@ -501,6 +539,54 @@ std::optional<TcpConnection> TcpListener::accept_for(std::chrono::milliseconds t
         throw std::invalid_argument("accept timeout cannot be negative");
     }
     return impl_->accept_for(timeout);
+}
+
+bool TcpListener::wait_for_activity(const std::vector<const TcpConnection*>& connections,
+                                    std::chrono::milliseconds timeout) {
+    if (timeout < std::chrono::milliseconds::zero()) {
+        throw std::invalid_argument("activity timeout cannot be negative");
+    }
+    if (impl_->stopped.load()) {
+        return true;
+    }
+
+    const auto has_complete_buffered_message = [](const auto& state) {
+        if (state.receive_buffer.size() < kDoipGenericHeaderSize) {
+            return false;
+        }
+        const auto header =
+            decode_doip_header(state.receive_buffer.data(), state.receive_buffer.size());
+        if (!header) {
+            return true;  // Let receive_message_for report the invalid header.
+        }
+        return state.receive_buffer.size() >=
+               kDoipGenericHeaderSize + static_cast<std::size_t>(header->payload_length);
+    };
+
+    std::vector<PollDescriptor> descriptors;
+    descriptors.reserve(connections.size() + 1);
+    descriptors.push_back(make_read_descriptor(impl_->socket));
+    for (const auto* connection : connections) {
+        if (!connection->impl_ || connection->impl_->socket == kInvalidSocket) {
+            continue;
+        }
+        if (has_complete_buffered_message(*connection->impl_)) {
+            return true;
+        }
+        descriptors.push_back(make_read_descriptor(connection->impl_->socket));
+    }
+
+    const int ready = poll_descriptors(
+        descriptors.data(), descriptors.size(), std::min(timeout, kAcceptPollInterval));
+    if (ready < 0) {
+#ifndef _WIN32
+        if (errno == EINTR) {
+            return false;
+        }
+#endif
+        throw_socket_error("poll", last_socket_error());
+    }
+    return ready > 0;
 }
 
 void TcpListener::shutdown() noexcept {
