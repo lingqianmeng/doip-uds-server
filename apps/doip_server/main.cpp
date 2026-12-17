@@ -37,6 +37,7 @@ struct ServerOptions {
     std::uint16_t tcp_port{doip_uds::kDoipTcpPort};
     std::uint16_t udp_port{doip_uds::kDoipUdpPort};
     bool show_help{};
+    bool show_version{};
     bool config_path_set{};
     bool bind_address_set{};
 };
@@ -69,6 +70,8 @@ ServerOptions parse_server_options(int argc, char* argv[]) {
 
         if (argument == "--help" || argument == "-h") {
             options.show_help = true;
+        } else if (argument == "--version" || argument == "-V") {
+            options.show_version = true;
         } else if (argument == "--config") {
             if (options.config_path_set) {
                 throw std::invalid_argument("configuration path was specified more than once");
@@ -97,7 +100,7 @@ ServerOptions parse_server_options(int argc, char* argv[]) {
 
 void print_usage(std::ostream& output) {
     output << "Usage: doip_server [config-path | --config PATH] [--bind-address ADDRESS] "
-              "[--tcp-port PORT] [--udp-port PORT]\n"
+              "[--tcp-port PORT] [--udp-port PORT] [--version | -V] [--help | -h]\n"
               "bind_address and broadcast_address in the ECU configuration select the server\n"
               "IP and the startup announcement destination. --bind-address overrides the\n"
               "configured bind address. Ports may be 0 to let the operating system choose.\n";
@@ -320,6 +323,10 @@ int main(int argc, char* argv[]) {
     }
     if (options.show_help) {
         print_usage(std::cout);
+        return 0;
+    }
+    if (options.show_version) {
+        std::cout << "doip_server " << doip_uds::version() << '\n';
         return 0;
     }
 

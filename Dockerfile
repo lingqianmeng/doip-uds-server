@@ -5,7 +5,9 @@ RUN apt-get update \
         ca-certificates \
         cmake \
         g++ \
+        libgtest-dev \
         ninja-build \
+        nlohmann-json3-dev \
         python3 \
     && rm -rf /var/lib/apt/lists/*
 

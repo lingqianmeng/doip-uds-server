@@ -105,8 +105,17 @@ touch "$capture"
 sudo dumpcap -i "$iface" -w "$capture"
 ```
 
-**1c. Start the server container.** In a second terminal, from the repository
-root:
+**1c. Configure addresses and start the server container.** The checked-in
+`config/ecu_config.json` keeps open defaults (`0.0.0.0` and `255.255.255.255`).
+For this `doipnet` demo, set `bind_address` and `broadcast_address` in
+`config/ecu_config.json` (keeping the file readable by UID `65532`):
+
+```json
+"bind_address": "169.254.1.10",
+"broadcast_address": "169.254.255.255"
+```
+
+Then start the server container in a second terminal, from the repository root:
 
 ```bash
 docker run -d --name doip-uds \

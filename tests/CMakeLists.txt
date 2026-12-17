@@ -20,6 +20,7 @@ add_executable(unit_tests
   unit/test_version.cpp
 )
 target_link_libraries(unit_tests PRIVATE doip_uds_core project_warnings GTest::gtest GTest::gtest_main Threads::Threads)
+target_compile_definitions(unit_tests PRIVATE DOIP_UDS_VERSION="${PROJECT_VERSION}")
 gtest_discover_tests(unit_tests)
 
 add_executable(integration_tests
@@ -30,6 +31,22 @@ add_executable(integration_tests
 )
 target_link_libraries(integration_tests PRIVATE doip_uds_core project_warnings GTest::gtest GTest::gtest_main Threads::Threads)
 gtest_discover_tests(integration_tests)
+
+add_test(
+  NAME ServerVersionLongFlag
+  COMMAND $<TARGET_FILE:doip_server> --version
+)
+set_tests_properties(ServerVersionLongFlag PROPERTIES
+  PASS_REGULAR_EXPRESSION "^doip_server ${PROJECT_VERSION}(\r?\n)?$"
+)
+
+add_test(
+  NAME ServerVersionShortFlag
+  COMMAND $<TARGET_FILE:doip_server> -V
+)
+set_tests_properties(ServerVersionShortFlag PROPERTIES
+  PASS_REGULAR_EXPRESSION "^doip_server ${PROJECT_VERSION}(\r?\n)?$"
+)
 
 add_test(
   NAME PythonDoipTesterIntegration
