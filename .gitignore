@@ -13,4 +13,3 @@ __pycache__/
 .env.*
 /captures/*.pcapng
 *.pdf
-anonymized-dtcs-for-deployment.md

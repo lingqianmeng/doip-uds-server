@@ -7,6 +7,5 @@ build-test/
 captures/
 docs/
 *.pdf
-anonymized-dtcs-for-deployment.md
 out/
 vcpkg_installed/
